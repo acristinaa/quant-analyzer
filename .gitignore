@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+fresh312/
+
+# Datasets — regenerate by re-downloading, never commit
+data/
+*.tar.gz
+
+# Model artefacts — too large for git
+checkpoints/
+*.pth
+*.pt
+*.onnx
+
+# Benchmark outputs
+# NOTE: results/*.csv is deliberately NOT ignored — those are your findings
+# and belong in version control. Only ignore bulky raw logs.
+results/raw_logs/
+*.log
+
+# Figures are small and worth committing
+# (no ignore rule for figures/)
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
