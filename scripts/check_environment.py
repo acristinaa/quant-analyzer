@@ -8,6 +8,9 @@ Usage:  python check_environment.py
 import platform
 import sys
 
+# NVIDIA compute capability 7.0 (Volta) is the first generation with INT8 tensor cores.
+MIN_COMPUTE_CAPABILITY_INT8 = 7
+
 
 def section(title):
     print("\n" + "=" * 60)
@@ -48,8 +51,7 @@ def main():
                 print(f"  GPU {i}: {props.name}")
                 print(f"         VRAM        : {vram:.1f} GB")
                 print(f"         Compute cap : {props.major}.{props.minor}")
-                # INT8 tensor cores need compute capability >= 6.1
-                findings["int8_tensor_cores"] = props.major >= 7
+                findings["int8_tensor_cores"] = props.major >= MIN_COMPUTE_CAPABILITY_INT8
 
         mps = getattr(torch.backends, "mps", None)
         if mps is not None and mps.is_available():
