@@ -35,6 +35,7 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR2004"]
 # Operator diagnostic, not package code: lazy imports probe optional deps (PLC0415),
 # and main() is a deliberately linear top-to-bottom checklist (PLR0912, PLR0915).
 "scripts/check_environment.py" = ["PLC0415", "PLR0912", "PLR0915"]
@@ -46,3 +47,7 @@ files = ["src", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["torchvision", "torchvision.*"]
+ignore_missing_imports = true
