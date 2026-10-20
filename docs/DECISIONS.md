@@ -22,3 +22,20 @@ benchmark machine, not package code. Two lint decisions:
   (system → torch/GPU → quant backends → ONNX Runtime → verdict); splitting it
   into five helpers would spread the same branches across more plumbing without
   reducing them. All other rules remain active on the file.
+
+## 2026-10-20 — FP32 baseline trained locally, benchmarked remotely
+
+**Decision.** ResNet-18 is trained on the development Mac (Apple GPU, MPS backend), not on the
+benchmark machine
+
+**Why.** Training is the most compute-heavy step and produces an input, not a reported number.
+Every reported accuracy, including FP32, is re-measured on the benchmark machine with the same
+checkpoint (NFR5). Training on Colab would spend compute units without changing any result
+
+**Result.** `qia train --model resnet18 --epochs 30 --seed 0`: 93.86 % test accuracy (target
+≥ 92 %), 36 min. Checkpoint `resnet18_seed0.pt`, SHA-256
+`85a186c5e36c54658130da17ad848e73405260d459a7c99dc89c11057459e8f7`
+
+**Limitation.** Training on MPS is not bit-for-bit reproducible: rerunning with the same seed
+gives a similar accuracy, not identical weights. The SHA-256 identifies the exact checkpoint all
+results were produced from
