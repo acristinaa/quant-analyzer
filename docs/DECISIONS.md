@@ -39,3 +39,12 @@ checkpoint (NFR5). Training on Colab would spend compute units without changing 
 **Limitation.** Training on MPS is not bit-for-bit reproducible: rerunning with the same seed
 gives a similar accuracy, not identical weights. The SHA-256 identifies the exact checkpoint all
 results were produced from
+
+## 2026-10-20 — Harness deferred from PR 5 to PR 10
+
+**Decision.** PR 5 contains only the timing procedure (`latency.py`); the benchmark harness
+moves to PR 10, alongside the results store and `qia run`
+
+**Why.** The harness orchestrates quantization configurations, targets, and storage, none of
+which existed yet. Written first, it would have encoded guesses about their interfaces and
+been rewritten once they existed
