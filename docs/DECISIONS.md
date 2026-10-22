@@ -40,7 +40,9 @@ checkpoint (NFR5). Training on Colab would spend compute units without changing 
 gives a similar accuracy, not identical weights. The SHA-256 identifies the exact checkpoint all
 results were produced from
 
-## 2026-10-20 — Harness deferred from PR 5 to PR 10
+## 2026-10-20 
+
+## Harness deferred from PR 5 to PR 10
 
 **Decision.** PR 5 contains only the timing procedure (`latency.py`); the benchmark harness
 moves to PR 10, alongside the results store and `qia run`
@@ -49,7 +51,7 @@ moves to PR 10, alongside the results store and `qia run`
 which existed yet. Written first, it would have encoded guesses about their interfaces and
 been rewritten once they existed
 
-## 2026-10-20 — GPU spike: INT8 on the GPU works through TensorRT
+## GPU spike: INT8 on the GPU works through TensorRT
 
 **Question.** Can INT8 models run, and run faster, on the benchmark machine's GPU? This was the
 plan's end-of-week-1 decision gate, with a CPU-only fallback if not.
@@ -84,7 +86,9 @@ decided the result.
 the same calibration (`REQUIREMENTS.md` C6, C7), and `PROTOCOL.md` now specifies per-target
 providers, formats, and graph-optimization settings.
 
-## 2026-10-22 — All quantization through ONNX Runtime; PyTorch path dropped
+## 2026-10-22
+
+ All quantization through ONNX Runtime; PyTorch path dropped
 
 **Decision.** The plan's PyTorch quantization PR (FX graph mode, `fbgemm`) is dropped. The PyTorch
 and ONNX quantization PRs become one ONNX Runtime quantization PR.
@@ -96,3 +100,16 @@ being phased out, which would have needed defending.
 
 **Consequence.** Dynamic quantization is measured on the CPU only, because TensorRT does not
 execute its runtime integer operators.
+
+## Legacy TorchScript ONNX exporter kept
+
+**Decision.** Models are exported with `torch.onnx.export(..., dynamo=False)`, PyTorch's legacy
+exporter, despite its deprecation warning. The warning is left visible, not suppressed
+
+**Why.** The GPU spike validated this exporter's output end to end: one TensorRT engine, integer
+kernels on the CPU, accuracy matching PyTorch. The newer exporter produces a differently
+structured graph, so switching would invalidate those findings. Unlike PyTorch's quantization
+APIs, the exporter is a one-time conversion whose output is checked (validity check 1)
+
+**Revisit when** the legacy exporter is removed: switch to `dynamo=True` and repeat the
+placement checks
