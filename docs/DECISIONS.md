@@ -48,3 +48,51 @@ moves to PR 10, alongside the results store and `qia run`
 **Why.** The harness orchestrates quantization configurations, targets, and storage, none of
 which existed yet. Written first, it would have encoded guesses about their interfaces and
 been rewritten once they existed
+
+## 2026-10-20 — GPU spike: INT8 on the GPU works through TensorRT
+
+**Question.** Can INT8 models run, and run faster, on the benchmark machine's GPU? This was the
+plan's end-of-week-1 decision gate, with a CPU-only fallback if not.
+
+**Result.** Yes. Branch `spike/gpu-int8` (unmerged) holds the notebook. ResNet-18 on a Colab L4,
+ONNX Runtime 1.31, single runs without repeats, so these numbers are not results:
+
+| GPU, TensorRT | FP32 | INT8 |
+|---|---|---|
+| Latency, batch 1 | 1.285 ms | 0.408 ms |
+| Throughput, batch 64 | 18,180 img/s | 72,497 img/s |
+| Accuracy | 0.9387 | 0.9395 |
+| Engine size | 44.9 MB | 11.7 MB |
+
+**Conditions found.** Each one silently produced wrong or misleading numbers until it was fixed:
+1. The TensorRT provider loads only with TensorRT 10. With TensorRT 11 installed, ONNX Runtime fell
+   back to the CPU and reported no error on the result.
+2. With ONNX Runtime's graph optimizations on, 21 `DequantizeLinear` nodes ran on the CPU and were
+   copied to the GPU on every call. Disabling them for GPU sessions put the whole graph into one
+   TensorRT engine. FP32 speed was unaffected by the setting (1.289 vs. 1.285 ms), so the INT8
+   gain comes from quantization, not from the setting.
+3. Biases are kept in FP32, which removes the 32-bit integer conversions TensorRT does not accept.
+   Whether this is still required once optimizations are disabled was not isolated.
+
+**CPU finding.** The S8S8 file TensorRT requires ran 2.2× slower than FP32 on the CPU: only 9 of 20
+convolutions became integer kernels, and the rest ran in FP32 with conversions around them. A U8S8
+file ran 2.6× faster than FP32 at batch 1 and 3.4× faster at batch 64, with all 20 convolutions as
+integer kernels. The CPU supports fast INT8 (`avx512_vnni`), so the format, not the hardware,
+decided the result.
+
+**Consequences.** The CPU-only fallback is not needed. Each target gets its own INT8 format from
+the same calibration (`REQUIREMENTS.md` C6, C7), and `PROTOCOL.md` now specifies per-target
+providers, formats, and graph-optimization settings.
+
+## 2026-10-22 — All quantization through ONNX Runtime; PyTorch path dropped
+
+**Decision.** The plan's PyTorch quantization PR (FX graph mode, `fbgemm`) is dropped. The PyTorch
+and ONNX quantization PRs become one ONNX Runtime quantization PR.
+
+**Why.** The spike showed ONNX Runtime delivers fast, correct INT8 on the CPU, so a second CPU
+runtime would add code and tests without answering a research question. One toolchain also
+produces every configuration for both targets. PyTorch's eager and FX graph mode quantization are
+being phased out, which would have needed defending.
+
+**Consequence.** Dynamic quantization is measured on the CPU only, because TensorRT does not
+execute its runtime integer operators.

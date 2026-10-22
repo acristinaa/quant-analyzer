@@ -16,15 +16,15 @@ necessity the exposé implies but does not state.
 | FR4 | Apply these PTQ configurations against an FP32 baseline: static per-tensor, static per-channel, dynamic. | Must | E | Each configuration produces a quantized model whose outputs have the expected shape. |
 | FR5 | Make the calibration method selectable: min-max and entropy. | Should | E | Both methods run for the static configurations. |
 | FR6 | Benchmark on the CPU and the GPU of the machine running the tool. An unavailable target is skipped and the reason recorded, not raised as a crash. | Must | E | A run on a GPU-less machine finishes and stores the skip reason. |
-| FR7 | Measure top-1 accuracy, latency (p50 and p95), throughput (images/s), and model file size. | Must | E | All four appear for every stored measurement. |
+| FR7 | Measure top-1 accuracy, latency (p50 and p95), throughput (images/s), and model size. | Must | E | All four appear for every stored measurement. |
 | FR8 | Persist every measurement with its full configuration, git commit, library versions, host description, and raw per-iteration timings. | Must | D | Any stored number can be traced to the exact config and commit that produced it. |
 | FR9 | Plot accuracy against latency per target with the Pareto frontier marked, and size reduction per configuration. | Must | E | Both plots are generated from the stored results alone. |
 | FR10 | Provide `qia demo`: one model, two configurations, real plot. | Should | D | Finishes in under 2 minutes on a laptop CPU. |
 | FR11 | Benchmark on an external edge device (e.g. Raspberry Pi). | Could | E | — |
 
-**Note on FR4.** PyTorch dynamic quantization converts only `Linear` and recurrent layers. On the
-two CNNs it quantizes the final classifier alone, so it serves as a near-FP32 control, not as a
-peer of the static configurations.
+**Note on FR4.** Dynamic quantization computes activation scales while the model runs, using
+integer operators (`DynamicQuantizeLinear`, `ConvInteger`) that TensorRT does not execute. It is
+therefore measured on the CPU target only.
 
 ## Non-functional requirements
 
@@ -45,3 +45,11 @@ peer of the static configurations.
 | C3 | Arbitrary user models are accepted as ONNX only; PyTorch files only as weights for a built-in architecture. | `weights_only=True` loads tensors, not code, so a `.pt` file cannot carry its own architecture safely. ONNX stores graph and weights as data. | D |
 | C4 | Benchmarks run in Google Colab on an NVIDIA L4 GPU; the Mac is never a benchmark target. | The GPU type can be chosen explicitly, and the L4 (compute capability 8.9) has INT8 tensor cores. Apple Silicon has no INT8 GPU path, so it cannot host the same-machine comparison. | D |
 | C5 | The whole study runs within one Colab session. | Colab VMs are not guaranteed to be identical between sessions; one session means one host for every compared number. | D |
+| C6 | The GPU target runs on ONNX Runtime's TensorRT execution provider, not its CUDA provider. | ONNX Runtime executes INT8 on the GPU through TensorRT; the CUDA provider would run the model without using the INT8 tensor cores. | D |
+| C7 | Each target gets its own INT8 format, produced from the same FP32 export and calibration: U8S8 for the CPU, S8S8 for TensorRT. | TensorRT accepts only S8S8; on the CPU, the S8S8 file ran 2.2× slower than FP32 while U8S8 ran 2.6× faster (GPU spike, `DECISIONS.md`). | D |
+| C8 | All quantization uses ONNX Runtime; PyTorch's quantization APIs are not used. | One toolchain produces every configuration for both targets. PyTorch's eager and FX graph mode quantization are being phased out. | D |
+
+## Out of scope
+
+Quantization-aware training, precisions other than INT8 (e.g. FP16, INT4), non-image tasks, and
+more than one dataset in the core study.
