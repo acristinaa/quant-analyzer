@@ -10,11 +10,11 @@ necessity the exposé implies but does not state.
 
 | ID | Requirement | Prio | Src | Met when |
 |---|---|---|---|---|
-| FR1 | Accept a model as a built-in name (`resnet18`, `mobilenet_v2`), a PyTorch `state_dict` for a built-in architecture, or an ONNX file. | Must | E | `qia run` completes for each of the three input forms. |
+| FR1 | Accept a model as a checkpoint written by `qia train`, PyTorch weights for a named built-in architecture, or an ONNX file from any source. | Must | E | Each form resolves to an FP32 ONNX file that runs; PyTorch files are only ever read as weights |
 | FR2 | Accept a dataset as `cifar10` or a labelled image directory (one subfolder per class). | Must | E | `qia run --dataset <dir>` completes on a directory the code has never seen. |
 | FR3 | Split the data into calibration and test sets that are disjoint and seeded. Calibration never uses test data. | Must | D | Unit test asserts the index sets are disjoint and identical across two calls with the same seed. |
 | FR4 | Apply these PTQ configurations against an FP32 baseline: static per-tensor, static per-channel, dynamic. | Must | E | Each configuration produces a quantized model whose outputs have the expected shape. |
-| FR5 | Make the calibration method selectable: min-max and entropy. | Should | E | Both methods run for the static configurations. |
+| FR5 | Make the calibration method selectable: min-max and entropy. | Must | E | Both methods run for the static configurations |
 | FR6 | Benchmark on the CPU and the GPU of the machine running the tool. An unavailable target is skipped and the reason recorded, not raised as a crash. | Must | E | A run on a GPU-less machine finishes and stores the skip reason. |
 | FR7 | Measure top-1 accuracy, latency (p50 and p95), throughput (images/s), and model size. | Must | E | All four appear for every stored measurement. |
 | FR8 | Persist every measurement with its full configuration, git commit, library versions, host description, and raw per-iteration timings. | Must | D | Any stored number can be traced to the exact config and commit that produced it. |
@@ -31,7 +31,7 @@ therefore measured on the CPU target only.
 | ID | Requirement | Met when |
 |---|---|---|
 | NFR1 | **Reproducibility.** The same config, commit, and machine give the same accuracy; latency variability is reported, not hidden. | Accuracy is identical across repeats; each latency result stores its spread across repeats. |
-| NFR2 | **Security.** Model files are never unpickled with code execution. `.pt` files load with `weights_only=True`; ONNX files are size-limited and pass `onnx.checker` before use. | A test shows a pickle that executes code is rejected. |
+| NFR2 | **Security.** Model files are never unpickled with code execution. `.pt` files load with `weights_only=True`; ONNX files are size-checked before parsing, must not reference separate weight files, and must pass `onnx.checker`. | A test shows a pickle that executes code is rejected without running|
 | NFR3 | **Extensibility.** Adding a built-in model or a PTQ configuration is one registry entry, with no change to harness or storage code. | MobileNetV2 is added this way. |
 | NFR4 | **Testability.** The full pipeline runs in CI on CPU with a tiny model and 20 images. | The integration test passes in under 60 s on every push. |
 | NFR5 | **Benchmark integrity.** Development happens on macOS (arm64); every reported number comes from one Linux x86-64 machine with an NVIDIA GPU of compute capability ≥ 7.5. | Results contain a single host fingerprint per study. |

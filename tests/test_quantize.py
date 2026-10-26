@@ -130,3 +130,25 @@ def test_gpu_format_is_symmetric_s8s8_with_float_biases(fp32_path: Path, tmp_pat
 def test_dynamic_quantization_is_rejected_for_the_gpu(fp32_path: Path, tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="not supported on the gpu"):
         quantize(fp32_path, tmp_path / "out.onnx", CONFIGS["dynamic"], "gpu", _RandomImages())
+
+
+def test_static_quantization_works_whatever_the_input_is_called(
+    model: nn.Module, tmp_path: Path
+) -> None:
+    # External ONNX files name their input freely; ours is called "input"
+    external = tmp_path / "external.onnx"
+    torch.onnx.export(
+        model,
+        (torch.zeros(1, *IMAGE_SHAPE),),
+        str(external),
+        input_names=["images"],
+        dynamic_axes={"images": {0: "batch"}},
+        opset_version=17,
+        dynamo=False,
+    )
+    int8 = tmp_path / "int8.onnx"
+
+    quantize(external, int8, CONFIGS["static_per_channel"], "cpu", _RandomImages())
+
+    logits = create_session(int8, "cpu").run(None, {"images": BATCH})[0]
+    assert logits.shape == (4, 10)

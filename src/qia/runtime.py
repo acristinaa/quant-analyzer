@@ -34,11 +34,10 @@ def create_session(
     engine_cache: Path | None = None,
     profile_dir: Path | None = None,
 ) -> ort.InferenceSession:
-    """An inference session configured for ``target`` as docs/PROTOCOL.md specifies
-
+    """An inference session configured for ``target`` as docs/PROTOCOL.md specifies.
     CPU sessions keep ONNX Runtime's graph optimizations, which fuse quantize, convolve and
     dequantize steps into integer kernels. GPU sessions disable them, because TensorRT optimizes
-    the graph itself and ONNX Runtime's rewrites moved nodes out of TensorRT onto the CPU
+    the graph itself and ONNX Runtime's rewrites moved nodes out of TensorRT onto the CPU.
     """
     options = ort.SessionOptions()
     if threads is not None:
@@ -50,7 +49,7 @@ def create_session(
         return ort.InferenceSession(str(model_path), options, providers=[PROVIDER["cpu"]])
 
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
-    name, image = _input_spec(model_path)
+    name, image = input_spec(model_path)
     trt_options = {
         "trt_profile_min_shapes": f"{name}:1x{image}",
         "trt_profile_opt_shapes": f"{name}:{OPT_BATCH}x{image}",
@@ -65,6 +64,10 @@ def create_session(
 
 
 def node_placement(model_path: Path, target: Target, batch: npt.NDArray[np.float32]) -> Placement:
+    """Run ``batch`` once with ONNX Runtime's profiler on and count where each node executed
+    this is validity check 3 in docs/PROTOCOL.md: ONNX Runtime silently moves nodes a provider
+    rejects to the CPU, so the requested provider says nothing about where the work happened
+    """
     with tempfile.TemporaryDirectory() as tmp:
         session = create_session(model_path, target, profile_dir=Path(tmp))
         session.run(None, {session.get_inputs()[0].name: batch})
@@ -77,11 +80,11 @@ def node_placement(model_path: Path, target: Target, batch: npt.NDArray[np.float
 
 
 def runs_entirely_on(placement: Placement, target: Target) -> bool:
-    """Whether every node in ``placement`` ran on ``target``'s execution provider"""
+    """whether every node in ``placement`` ran on ``target``'s execution provider"""
     return {provider for provider, _ in placement} == {PROVIDER[target]}
 
 
-def _input_spec(model_path: Path) -> tuple[str, str]:
+def input_spec(model_path: Path) -> tuple[str, str]:
     """The model's input name and per-image shape, e.g. ``("input", "3x32x32")``"""
     graph_input = onnx.load(str(model_path), load_external_data=False).graph.input[0]
     dims = graph_input.type.tensor_type.shape.dim[1:]
