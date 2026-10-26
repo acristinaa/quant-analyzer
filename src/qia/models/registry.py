@@ -1,12 +1,26 @@
 """Built-in model architectures, looked up by name."""
 
 from collections.abc import Callable
+from typing import cast
 
 from torch import nn
 from torchvision import models
+from torchvision.ops.misc import Conv2dNormActivation
 
 ModelFactory = Callable[[int], nn.Module]
 """Builds an untrained model for the given number of classes."""
+
+# torchvision's MobileNetV2 stages as [expansion, channels, blocks, stride], with the
+# 24-channel stage at stride 1 instead of 2.
+_MOBILENET_V2_CIFAR_STAGES = [
+    [1, 16, 1, 1],
+    [6, 24, 2, 1],
+    [6, 32, 3, 2],
+    [6, 64, 4, 2],
+    [6, 96, 3, 1],
+    [6, 160, 3, 2],
+    [6, 320, 1, 1],
+]
 
 
 def _resnet18_cifar(num_classes: int) -> nn.Module:
@@ -22,8 +36,25 @@ def _resnet18_cifar(num_classes: int) -> nn.Module:
     return model
 
 
+def _mobilenet_v2_cifar(num_classes: int) -> nn.Module:
+    """MobileNetV2 adapted to 32x32 inputs.
+
+    The ImageNet version shrinks its input 32-fold, so a 32x32 image becomes a single pixel
+    before the classifier. The standard CIFAR adaptation runs the first convolution and the
+    first 24-channel stage at stride 1, shrinking 8-fold to a 4x4 final feature map.
+    """
+    model = models.mobilenet_v2(
+        num_classes=num_classes, inverted_residual_setting=_MOBILENET_V2_CIFAR_STAGES
+    )
+    model.features[0] = Conv2dNormActivation(
+        3, 32, kernel_size=3, stride=1, norm_layer=nn.BatchNorm2d, activation_layer=nn.ReLU6
+    )
+    return cast(nn.Module, model)
+
+
 _REGISTRY: dict[str, ModelFactory] = {
     "resnet18": _resnet18_cifar,
+    "mobilenet_v2": _mobilenet_v2_cifar,
 }
 
 
