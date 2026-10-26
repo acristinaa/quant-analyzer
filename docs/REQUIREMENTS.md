@@ -3,8 +3,9 @@
 **Priority (MoSCoW).** *Must*: the agreed success criterion fails without it. *Should*: promised
 in the exposé, first to go if time runs out. *Could*: stretch goal.
 
-**Source.** *E*: the exposé, the scope agreed with the supervisor. *D*: derived, an engineering
-necessity the exposé implies but does not state.
+**Source.** *E*: the exposé, the scope agreed *S*: confirmed with the
+supervisor during the project (`DECISIONS.md`). *D*: derived, an engineering necessity the
+exposé implies
 
 ## Functional requirements
 
@@ -42,11 +43,11 @@ therefore measured on the CPU target only.
 |---|---|---|---|
 | C1 | CPU and GPU targets are on the same machine. External devices are a stretch goal. | Targets on different machines would mix up the effect of the processor with the effect of the host. | E |
 | C2 | Models are ResNet-18 and MobileNetV2. The small transformer named in the exposé is not included. | The exposé requires two to three architectures. Two CNNs with very different layer types (standard vs. depthwise convolutions) meet that and give a strong contrast. | E |
-| C3 | Arbitrary user models are accepted as ONNX only; PyTorch files only as weights for a built-in architecture. | `weights_only=True` loads tensors, not code, so a `.pt` file cannot carry its own architecture safely. ONNX stores graph and weights as data. | D |
-| C4 | Benchmarks run in Google Colab on an NVIDIA L4 GPU; the Mac is never a benchmark target. | The GPU type can be chosen explicitly, and the L4 (compute capability 8.9) has INT8 tensor cores. Apple Silicon has no INT8 GPU path, so it cannot host the same-machine comparison. | D |
+| C3 | Arbitrary user models are accepted as ONNX only; PyTorch files only as weights for a built-in architecture. | `weights_only=True` loads tensors, not code, so a `.pt` file cannot carry its own architecture safely. ONNX stores graph and weights as data | D, S |
+| C4 | Benchmarks run in Google Colab on an NVIDIA L4 GPU; the Mac is never a benchmark target. | The GPU type can be chosen explicitly, and the L4 (compute capability 8.9) has INT8 tensor cores. Apple Silicon has no INT8 GPU path, so it cannot host the same-machine comparison | D, S |
 | C5 | The whole study runs within one Colab session. | Colab VMs are not guaranteed to be identical between sessions; one session means one host for every compared number. | D |
 | C6 | The GPU target runs on ONNX Runtime's TensorRT execution provider, not its CUDA provider. | ONNX Runtime executes INT8 on the GPU through TensorRT; the CUDA provider would run the model without using the INT8 tensor cores. | D |
-| C7 | Each target gets its own INT8 format, produced from the same FP32 export and calibration: U8S8 for the CPU, S8S8 for TensorRT. | TensorRT accepts only S8S8; on the CPU, the S8S8 file ran 2.2× slower than FP32 while U8S8 ran 2.6× faster (GPU spike, `DECISIONS.md`). | D |
+| C7 | Each target gets its own INT8 format, produced from the same FP32 export and calibration: U8S8 for the CPU, S8S8 for TensorRT. | TensorRT accepts only S8S8; on the CPU, the S8S8 file ran 2.2× slower than FP32 while U8S8 ran 2.6× faster (GPU spike, `DECISIONS.md`) | D, S |
 | C8 | All quantization uses ONNX Runtime; PyTorch's quantization APIs are not used. | One toolchain produces every configuration for both targets. PyTorch's eager and FX graph mode quantization are being phased out. | D |
 
 ## Out of scope
