@@ -127,3 +127,18 @@ submission to document the restriction as a security trade-off
 
 **Consequences.** The Project Discussion document's security section presents C3 as a security
 trade-off. The README shows the Colab notebook as a thin runner of the command-line tool
+
+## 26.10.2026 — MobileNetV2 added as a single registry entry; baseline trained
+
+**Result.** MobileNetV2 needed one registry entry and no other change: the CLI, model tests,
+loader and quantization picked it up automatically (NFR3). `qia train --model mobilenet_v2
+--epochs 30 --seed 0` on the Mac: 92.67 % test accuracy against a target of ≥ 90 % set before
+training, 39 min. Checkpoint `mobilenet_v2_seed0.pt`, SHA-256
+`23d371be727112926527e43fb52dfa43b7e0c3dae6021e7341045aedbaa2424b`.
+
+**Adaptation.** The ImageNet version shrinks its input 32-fold, leaving a 32x32 image as a single
+pixel before the classifier. The first convolution and the first 24-channel stage run at stride 1
+instead, shrinking 8-fold to a 4x4 feature map.
+
+**Target rationale.** MobileNetV2 reaches around 92–94 % on CIFAR-10 with long schedules; the
+target allowed for this project's 30-epoch schedule.
