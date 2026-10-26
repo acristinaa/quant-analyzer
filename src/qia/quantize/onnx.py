@@ -20,15 +20,15 @@ from torch.utils.data import DataLoader, Dataset
 
 from qia.data.base import Sample
 from qia.quantize.configs import QuantConfig
-from qia.runtime import Target
+from qia.runtime import Target, input_spec
 
 INPUT_NAME = "input"
+"""input name of models exported by this tool. Other models are read via ``input_spec``"""
 OPSET = 17
 _CALIBRATION_METHODS = {"minmax": CalibrationMethod.MinMax, "entropy": CalibrationMethod.Entropy}
 
 
 def export_onnx(model: nn.Module, path: Path, image_shape: tuple[int, int, int]) -> None:
-    """Export ``model`` to FP32 ONNX with a variable batch dimension"""
     model.eval()
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(
@@ -50,11 +50,6 @@ def quantize(
     target: Target,
     calibration: Dataset[Sample],
 ) -> None:
-    """Write an INT8 version of ``fp32_path`` in ``target``'s format (docs/PROTOCOL.md, Targets).
-
-    Static configurations collect activation ranges from ``calibration`` only, never from test
-    data. Dynamic configurations ignore it
-    """
     if not config.supports(target):
         msg = f"{config.name} quantization is not supported on the {target} target"
         raise ValueError(msg)
@@ -67,13 +62,14 @@ def quantize(
         )
         return
 
+    input_name, _ = input_spec(fp32_path)
     with tempfile.TemporaryDirectory() as tmp:
         prepared = Path(tmp) / "prepared.onnx"
         quant_pre_process(str(fp32_path), str(prepared))
         quantize_static(
             prepared,
             output_path,
-            _CalibrationReader(calibration),
+            _CalibrationReader(calibration, input_name),
             quant_format=QuantFormat.QDQ,
             per_channel=config.per_channel,
             activation_type=QuantType.QUInt8 if target == "cpu" else QuantType.QInt8,
@@ -94,9 +90,10 @@ def _format_options(target: Target) -> dict[str, bool]:
 class _CalibrationReader(CalibrationDataReader):  # type: ignore[misc]
     """Feeds calibration images to ONNX Runtime's calibrator, one batch at a time"""
 
-    def __init__(self, dataset: Dataset[Sample], batch_size: int = 100) -> None:
+    def __init__(self, dataset: Dataset[Sample], input_name: str, batch_size: int = 100) -> None:
         self._batches = iter(DataLoader(dataset, batch_size=batch_size))
+        self._input_name = input_name
 
     def get_next(self) -> dict[str, npt.NDArray[np.float32]] | None:
         batch = next(self._batches, None)
-        return None if batch is None else {INPUT_NAME: batch[0].numpy()}
+        return None if batch is None else {self._input_name: batch[0].numpy()}
