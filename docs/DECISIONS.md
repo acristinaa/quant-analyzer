@@ -113,3 +113,17 @@ APIs, the exporter is a one-time conversion whose output is checked (validity ch
 
 **Revisit when** the legacy exporter is removed: switch to `dynamo=True` and repeat the
 placement checks
+
+## 2026-10-26 — changes on confirmed benchmark machine, INT8 formats and model input
+
+**Asked.** Whether a cloud instance is acceptable as the benchmark machine (C4), whether each
+target may get its own INT8 format (C7), and whether external models may be restricted to ONNX,
+with PyTorch files only as weights for built-in models (C3)
+
+**Answer.** All three accepted. On C4, the supervisor asked why Colab, since notebooks and source
+code integrate awkwardly. The notebook holds no code: it installs the package from the
+repository, runs one command and downloads the results. On C3, the supervisor asked for the
+submission to document the restriction as a security trade-off
+
+**Consequences.** The Project Discussion document's security section presents C3 as a security
+trade-off. The README shows the Colab notebook as a thin runner of the command-line tool
