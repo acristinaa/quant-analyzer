@@ -71,6 +71,15 @@ def test_fr1_checkpoint_from_qia_train_resolves_to_a_runnable_onnx(
     assert _logits_shape(resolved.onnx_path) == (2, NUM_CLASSES)
 
 
+def test_checkpoints_carry_their_pytorch_accuracy_as_a_reference(
+    resnet: nn.Module, tmp_path: Path
+) -> None:
+    checkpoint = tmp_path / "resnet18_seed0.pt"
+    save_checkpoint(resnet, checkpoint, model_name="resnet18", metadata={"test_accuracy": 0.9386})
+
+    assert _resolve(checkpoint, tmp_path).reference_accuracy == 0.9386
+
+
 def test_fr1_bare_weights_resolve_when_the_architecture_is_named(
     resnet: nn.Module, tmp_path: Path
 ) -> None:

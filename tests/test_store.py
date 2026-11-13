@@ -91,3 +91,25 @@ def test_fr8_each_number_is_traceable_to_its_commit_with_plain_sql(tmp_path: Pat
                WHERE measurements.target = 'cpu'"""
         ).fetchone()
     assert row == ("abc1234", "1.31.0", 0.9386)
+
+
+def test_validity_check_2_invalidates_results_whose_accuracy_differs_across_repeats(
+    tmp_path: Path,
+) -> None:
+    consistent = [replace(MEASUREMENT, repeat_idx=i) for i in range(2)]
+    drifting = [
+        replace(MEASUREMENT, config="dynamic", repeat_idx=i, accuracy=0.90 + i / 100)
+        for i in range(2)
+    ]
+    with ResultStore(tmp_path / "results.db") as store:
+        run_id = store.start_run(RUN)
+        for measurement in consistent + drifting:
+            store.record(run_id, measurement)
+
+        assert store.invalidate_inconsistent_repeats(run_id) == 2
+        outcomes = {(m.config, m.invalid_reason) for m in store.measurements(run_id)}
+
+    assert outcomes == {
+        ("static_per_channel", None),
+        ("dynamic", "accuracy differs across repeats"),
+    }

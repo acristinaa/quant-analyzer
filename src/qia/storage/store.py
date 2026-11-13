@@ -174,6 +174,24 @@ class ResultStore:
                 (run_id, skip.model, skip.config, skip.target, skip.reason),
             )
 
+    def invalidate_inconsistent_repeats(self, run_id: int) -> int:
+        """Mark results invalid where accuracy differs across repeats; return how many"""
+        # Inference on fixed inputs is deterministic, so differing accuracy means a bug
+        # (validity check 2 in docs/PROTOCOL.md).
+        with self._db:
+            cursor = self._db.execute(
+                """UPDATE measurements
+                   SET status = 'invalid', reason = 'accuracy differs across repeats'
+                   WHERE run_id = :run_id AND status = 'ok'
+                     AND (model, config, target) IN (
+                         SELECT model, config, target FROM measurements
+                         WHERE run_id = :run_id AND status != 'skipped'
+                         GROUP BY model, config, target
+                         HAVING COUNT(DISTINCT accuracy) > 1)""",
+                {"run_id": run_id},
+            )
+        return cursor.rowcount
+
     def measurements(self, run_id: int) -> list[Measurement]:
         """Every measured (not skipped) result of a run with its raw timings, in recorded order"""
         rows = self._db.execute(
