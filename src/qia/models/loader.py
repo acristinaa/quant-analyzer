@@ -47,7 +47,7 @@ def resolve_model(
 
     # ONNX is accepted from any source after validation, and used as it is.
     if suffix == ".onnx":
-        _validate_onnx(source)
+        _validate_onnx(source, image_shape)
         return ResolvedModel(source.stem, source)
 
     # PyTorch files are only ever read as weights for a built-in architecture (constraint C3).
@@ -98,7 +98,7 @@ def _load_weights(path: Path, architecture: str | None) -> _Weights:
     return _Weights(name, state_dict, reference)
 
 
-def _validate_onnx(path: Path) -> None:
+def _validate_onnx(path: Path, image_shape: tuple[int, int, int]) -> None:
     """Reject files that are too large, malformed, split across files or not image classifiers."""
     size = path.stat().st_size
     if size > MAX_ONNX_BYTES:
@@ -107,11 +107,11 @@ def _validate_onnx(path: Path) -> None:
 
     try:
         model = onnx.load(str(path), load_external_data=False)
-    except Exception as error:  # Any failure to parse untrusted input means rejection.
+    except Exception as error:  # any failure to parse untrusted input means rejection
         msg = f"{path.name} is not a valid ONNX model"
         raise ValueError(msg) from error
 
-    # Separate weight files could point anywhere on disk; built-in models never use them.
+    # separate weight files could point anywhere on disk, built-in models never use them
     if any(t.data_location == onnx.TensorProto.EXTERNAL for t in model.graph.initializer):
         msg = f"{path.name} stores weights in separate files, which this tool does not load"
         raise ValueError(msg)
@@ -132,4 +132,11 @@ def _validate_onnx(path: Path) -> None:
             f"{path.name} must have one image input shaped (batch, channels, height, width), "
             "with a variable batch size and a fixed image size"
         )
+        raise ValueError(msg)
+
+    model_image = tuple(d.dim_value for d in dims[1:])
+    if model_image != image_shape:
+        found = "x".join(map(str, model_image))
+        expected = "x".join(map(str, image_shape))
+        msg = f"{path.name} expects {found} images, the dataset provides {expected}"
         raise ValueError(msg)

@@ -96,12 +96,12 @@ def test_every_cpu_cell_is_measured_each_repeat_and_the_missing_gpu_is_skipped(
         measurements = store.measurements(run_id)
         skips = store.skips(run_id)
 
-    # FP32 plus three quantization configurations, each measured in both repeats.
-    assert len(measurements) == 4 * 2
+    # fp32 plus every quantization configuration, each measured in both repeats
+    assert len(measurements) == (1 + len(CONFIGS)) * 2
     assert {m.config for m in measurements} == {"fp32", *CONFIGS}
     assert all(m.target == "cpu" and m.invalid_reason is None for m in measurements)
     assert all(len(m.latency.raw_ms) == 3 for m in measurements)
-    assert len(skips) == 4
+    assert len(skips) == 1 + len(CONFIGS)
     assert all(s.target == "gpu" and "not available" in s.reason for s in skips)
 
 

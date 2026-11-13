@@ -194,3 +194,10 @@ def test_unsupported_and_missing_files_are_rejected(tmp_path: Path) -> None:
         _resolve(text, tmp_path)
     with pytest.raises(FileNotFoundError):
         _resolve(tmp_path / "missing.onnx", tmp_path)
+
+
+def test_onnx_whose_image_size_differs_from_the_dataset_is_rejected(tmp_path: Path) -> None:
+    external = _export_external(tmp_path / "their_model.onnx")
+
+    with pytest.raises(ValueError, match="expects 3x32x32 images"):
+        resolve_model(external, tmp_path, image_shape=(3, 64, 64), num_classes=NUM_CLASSES)
