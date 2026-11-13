@@ -1,5 +1,6 @@
 import argparse
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 from qia.data.base import DatasetLoader, FirstImages
@@ -61,6 +62,10 @@ def _run_command(args: argparse.Namespace) -> None:
         )
         for source in args.model
     ]
+    if args.limit is not None:
+        # the checkpoint's reference accuracy covers the full test set, not the first n images
+        models = [replace(model, reference_accuracy=None) for model in models]
+        logger.warning("export check skipped: --limit changes the test set the reference used")
     spec = BenchmarkSpec(
         models=models,
         configs=[CONFIGS[name] for name in args.configs],
