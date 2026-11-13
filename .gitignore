@@ -17,17 +17,13 @@ fresh312/
 *.pth
 *.pt
 *.onnx
+/work/
 
-# Benchmark outputs
-# NOTE: results/*.csv is deliberately NOT ignored — those are your findings
-# and belong in version control. Only raw logs and the local database are ignored.
+
 results/raw_logs/
 *.log
-# The SQLite database is the working record; exported CSVs are the committed view.
 *.db
 
-# Figures are small and worth committing
-# (no ignore rule for figures/)
 
 # Jupyter
 .ipynb_checkpoints/

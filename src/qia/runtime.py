@@ -63,13 +63,20 @@ def create_session(
     )
 
 
-def node_placement(model_path: Path, target: Target, batch: npt.NDArray[np.float32]) -> Placement:
-    """Run ``batch`` once with ONNX Runtime's profiler on and count where each node executed
-    this is validity check 3 in docs/PROTOCOL.md: ONNX Runtime silently moves nodes a provider
-    rejects to the CPU, so the requested provider says nothing about where the work happened
-    """
+def node_placement(
+    model_path: Path,
+    target: Target,
+    batch: npt.NDArray[np.float32],
+    *,
+    engine_cache: Path | None = None,
+) -> Placement:
+    """Run ``batch`` once with the profiler on and count where each node executed."""
+    # Validity check 3 in docs/PROTOCOL.md: ONNX Runtime silently moves nodes a provider rejects
+    # to the CPU, so the requested provider says nothing about where the work happened.
     with tempfile.TemporaryDirectory() as tmp:
-        session = create_session(model_path, target, profile_dir=Path(tmp))
+        session = create_session(
+            model_path, target, engine_cache=engine_cache, profile_dir=Path(tmp)
+        )
         session.run(None, {session.get_inputs()[0].name: batch})
         events = json.loads(Path(session.end_profiling()).read_text())
     return Counter(
