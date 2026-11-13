@@ -7,8 +7,10 @@ from torch import nn
 from torch.utils.data import Dataset
 
 from qia.data.base import Sample
-from qia.evaluation.metrics import top1_accuracy
+from qia.evaluation.metrics import onnx_top1_accuracy, top1_accuracy
 from qia.models.train import TrainConfig, save_checkpoint, train
+from qia.quantize.onnx import export_onnx
+from qia.runtime import create_session
 
 CPU = torch.device("cpu")
 
@@ -56,3 +58,18 @@ def test_checkpoint_loads_with_safe_deserialization(tmp_path: Path) -> None:
     assert len(digest) == 64
     assert loaded["model"] == "linear"
     assert torch.equal(loaded["state_dict"]["weight"], model.weight)
+
+
+def test_onnx_accuracy_matches_pytorch_accuracy_on_the_same_model(tmp_path: Path) -> None:
+    torch.manual_seed(0)
+    model = nn.Sequential(nn.Flatten(), nn.Linear(3 * 4 * 4, 3)).eval()
+    generator = torch.Generator().manual_seed(0)
+    images = torch.randn(50, 3, 4, 4, generator=generator)
+    labels = torch.randint(0, 3, (50,), generator=generator)
+    dataset = _ListDataset([(x, int(y)) for x, y in zip(images, labels, strict=True)])
+    path = tmp_path / "model.onnx"
+    export_onnx(model, path, (3, 4, 4))
+
+    expected = top1_accuracy(model, dataset, device=CPU)
+
+    assert onnx_top1_accuracy(create_session(path, "cpu"), dataset, batch_size=16) == expected
