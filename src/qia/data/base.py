@@ -1,17 +1,16 @@
-"""The interface every dataset loader implements, and the seeded split they share"""
-
+from collections.abc import Sized
+from dataclasses import dataclass
 from typing import Protocol
 
 import numpy as np
 from torch import Tensor
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, Subset
 
-Sample = tuple[Tensor, int]
-"""One labelled example: an image tensor of shape (C, H, W) and its class index."""
+Sample = tuple[Tensor, int]  # an image tensor of shape (c, h, w) and its class index
 
 
 class DatasetLoader(Protocol):
-    """What the benchmark needs from a dataset: images to calibrate on and images to test on."""
+    """what the benchmark needs from a dataset: images to calibrate on and images to test on"""
 
     @property
     def num_classes(self) -> int: ...
@@ -21,15 +20,33 @@ class DatasetLoader(Protocol):
     def test_set(self) -> Dataset[Sample]: ...
 
 
-def split_indices(n: int, first_size: int, seed: int) -> tuple[list[int], list[int]]:
-    """Randomly partition ``range(n)`` into two disjoint, sorted index lists.
+@dataclass(frozen=True)
+class FirstImages:
+    """a dataset loader cut down to its first ``count`` calibration and test images"""
 
-    The first list holds ``first_size`` indices and the second holds the rest, so together they
-    cover every index exactly once. The same ``n``, ``first_size`` and ``seed`` always give the
-    same partition.
-    """
+    data: DatasetLoader
+    count: int
+
+    @property
+    def num_classes(self) -> int:
+        return self.data.num_classes
+
+    def calibration_set(self) -> Dataset[Sample]:
+        return _first(self.data.calibration_set(), self.count)
+
+    def test_set(self) -> Dataset[Sample]:
+        return _first(self.data.test_set(), self.count)
+
+
+def split_indices(n: int, first_size: int, seed: int) -> tuple[list[int], list[int]]:
+    """seeded split of range(n) into two disjoint sorted lists, the first with first_size items"""
     if not 0 < first_size < n:
         msg = f"first_size must be between 1 and {n - 1}, got {first_size}"
         raise ValueError(msg)
     permutation = np.random.default_rng(seed).permutation(n)
     return sorted(permutation[:first_size].tolist()), sorted(permutation[first_size:].tolist())
+
+
+def _first(dataset: Dataset[Sample], count: int) -> Dataset[Sample]:
+    size = len(dataset) if isinstance(dataset, Sized) else count
+    return Subset(dataset, range(min(count, size)))

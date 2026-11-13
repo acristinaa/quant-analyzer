@@ -1,13 +1,18 @@
-"""Command-line entry point: ``qia <command>``"""
-
 import argparse
 import logging
 from pathlib import Path
 
+from qia.data.base import DatasetLoader, FirstImages
 from qia.data.cifar10 import Cifar10Loader
+from qia.data.imagefolder import ImageFolderLoader
+from qia.environment import collect_run_info
+from qia.evaluation.harness import BenchmarkSpec, run_benchmark
 from qia.evaluation.metrics import top1_accuracy
+from qia.models.loader import resolve_model
 from qia.models.registry import available, build
 from qia.models.train import TrainConfig, save_checkpoint, select_device, train
+from qia.quantize.configs import CONFIGS
+from qia.storage.store import ResultStore
 
 logger = logging.getLogger("qia")
 
@@ -36,17 +41,86 @@ def _train_command(args: argparse.Namespace) -> None:
     logger.info("Saved %s (sha256 %s)", args.out, digest)
 
 
+def _run_command(args: argparse.Namespace) -> None:
+    data = _dataset(args.dataset, args.data_dir, args.seed)
+    if args.limit is not None:
+        data = FirstImages(data, args.limit)
+    channels, height, width = data.test_set()[0][0].shape
+    info = collect_run_info(args.seed)
+    logger.info(
+        "commit %s on %s, %d physical cores", info.git_commit, info.cpu_model, info.physical_cores
+    )
+
+    models = [
+        resolve_model(
+            source,
+            args.workdir,
+            image_shape=(channels, height, width),
+            num_classes=data.num_classes,
+            architecture=args.architecture,
+        )
+        for source in args.model
+    ]
+    spec = BenchmarkSpec(
+        models=models,
+        configs=[CONFIGS[name] for name in args.configs],
+        targets=args.targets,
+        repeats=args.repeats,
+        seed=args.seed,
+        threads=info.physical_cores,  # fixed to physical cores (docs/PROTOCOL.md)
+    )
+    with ResultStore(args.db) as store:
+        run_id = store.start_run(info)
+        run_benchmark(spec, data, args.workdir, store, run_id)
+    logger.info("run %d stored in %s", run_id, args.db)
+
+
+def _dataset(name: str, data_dir: Path, seed: int) -> DatasetLoader:
+    """cifar10, or a labelled image directory with one subfolder per class"""
+    if name == "cifar10":
+        return Cifar10Loader(data_dir, seed=seed)
+    return ImageFolderLoader(Path(name), seed=seed)
+
+
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="qia", description="Quantization Impact Analyzer.")
+    parser = argparse.ArgumentParser(prog="qia", description="Quantization Impact Analyzer")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    train_parser = commands.add_parser("train", help="Train a built-in model on CIFAR-10.")
+    train_parser = commands.add_parser("train", help="train a built-in model on CIFAR-10")
     train_parser.add_argument("--model", choices=available(), required=True)
     train_parser.add_argument("--epochs", type=int, default=TrainConfig.epochs)
     train_parser.add_argument("--seed", type=int, default=0)
     train_parser.add_argument("--data-dir", type=Path, default=Path("data"))
     train_parser.add_argument("--out", type=Path, required=True)
     train_parser.set_defaults(handler=_train_command)
+
+    run_parser = commands.add_parser(
+        "run", help="benchmark models across quantization configurations and targets"
+    )
+    run_parser.add_argument(
+        "--model",
+        type=Path,
+        action="append",
+        required=True,
+        help="checkpoint or onnx file, repeat for several models",
+    )
+    run_parser.add_argument(
+        "--architecture", choices=available(), help="built-in architecture of a bare weights file"
+    )
+    run_parser.add_argument(
+        "--dataset", default="cifar10", help="cifar10, or a directory with one subfolder per class"
+    )
+    run_parser.add_argument("--configs", nargs="+", choices=list(CONFIGS), default=list(CONFIGS))
+    run_parser.add_argument("--targets", nargs="+", choices=["cpu", "gpu"], default=["cpu", "gpu"])
+    run_parser.add_argument("--repeats", type=int, default=3)
+    run_parser.add_argument(
+        "--limit", type=int, help="use only the first n calibration and test images"
+    )
+    run_parser.add_argument("--seed", type=int, default=0)
+    run_parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    run_parser.add_argument("--workdir", type=Path, default=Path("work"))
+    run_parser.add_argument("--db", type=Path, default=Path("results/results.db"))
+    run_parser.set_defaults(handler=_run_command)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")
