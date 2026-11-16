@@ -1,17 +1,19 @@
 import argparse
 import logging
+import statistics
 from dataclasses import replace
 from pathlib import Path
 
 from qia.analysis.plots import write_figures
 from qia.analysis.summary import summarize, write_csv
+from qia.analysis.weights import layer_spreads, write_spreads
 from qia.data.base import DatasetLoader, FirstImages
 from qia.data.cifar10 import Cifar10Loader
 from qia.data.imagefolder import ImageFolderLoader
 from qia.environment import collect_run_info
 from qia.evaluation.harness import BenchmarkSpec, run_benchmark
 from qia.evaluation.metrics import top1_accuracy
-from qia.models.loader import resolve_model
+from qia.models.loader import load_built_in, resolve_model
 from qia.models.registry import available, build
 from qia.models.train import TrainConfig, save_checkpoint, select_device, train
 from qia.quantize.configs import CONFIGS
@@ -100,6 +102,28 @@ def _report_command(args: argparse.Namespace) -> None:
     )
 
 
+def _weights_command(args: argparse.Namespace) -> None:
+    name, model = load_built_in(args.model, args.num_classes, args.architecture)
+    spreads = layer_spreads(model)
+    path = args.out / f"weights_{name}.csv"
+    write_spreads(spreads, path)
+    for depthwise in (False, True):
+        layers = [s for s in spreads if s.depthwise == depthwise]
+        if not layers:
+            continue
+        logger.info(
+            "%s, %s convolutions: %d, largest range ratio %.1f, "
+            "median sqnr per-tensor %.1f dB, per-channel %.1f dB",
+            name,
+            "depthwise" if depthwise else "regular",
+            len(layers),
+            max(s.range_ratio for s in layers),
+            statistics.median(s.sqnr_per_tensor_db for s in layers),
+            statistics.median(s.sqnr_per_channel_db for s in layers),
+        )
+    logger.info("layer table written to %s", path)
+
+
 def _dataset(name: str, data_dir: Path, seed: int) -> DatasetLoader:
     """cifar10, or a labelled image directory with one subfolder per class"""
     if name == "cifar10":
@@ -153,6 +177,16 @@ def main(argv: list[str] | None = None) -> None:
     report_parser.add_argument("--out", type=Path, default=Path("results"))
     report_parser.add_argument("--figures", type=Path, default=Path("figures"))
     report_parser.set_defaults(handler=_report_command)
+
+    weights_parser = commands.add_parser(
+        "weights", help="compare per-tensor and per-channel weight quantization layer by layer"
+    )
+    weights_parser.add_argument("--model", type=Path, required=True)
+    weights_parser.add_argument("--architecture", choices=available())
+    weights_parser.add_argument("--num-classes", type=int, default=10)
+    weights_parser.add_argument("--out", type=Path, default=Path("results"))
+    weights_parser.set_defaults(handler=_weights_command)
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")
     args.handler(args)

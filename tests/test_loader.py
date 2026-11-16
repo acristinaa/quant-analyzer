@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 from qia.models import loader
-from qia.models.loader import ResolvedModel, resolve_model
+from qia.models.loader import ResolvedModel, load_built_in, resolve_model
 from qia.models.registry import build
 from qia.models.train import save_checkpoint
 from qia.runtime import create_session
@@ -78,6 +78,16 @@ def test_checkpoints_carry_their_pytorch_accuracy_as_a_reference(
     save_checkpoint(resnet, checkpoint, model_name="resnet18", metadata={"test_accuracy": 0.9386})
 
     assert _resolve(checkpoint, tmp_path).reference_accuracy == 0.9386
+
+
+def test_built_in_models_load_with_their_trained_weights(resnet: nn.Module, tmp_path: Path) -> None:
+    checkpoint = tmp_path / "resnet18_seed0.pt"
+    save_checkpoint(resnet, checkpoint, model_name="resnet18", metadata={})
+
+    name, model = load_built_in(checkpoint, NUM_CLASSES)
+
+    assert name == "resnet18"
+    assert torch.equal(model.state_dict()["fc.weight"], resnet.state_dict()["fc.weight"])
 
 
 def test_fr1_bare_weights_resolve_when_the_architecture_is_named(

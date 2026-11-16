@@ -1,14 +1,10 @@
-"""Turns the model a user passes in into a validated FP32 ONNX file"""
-
-# Everything downstream (quantization, sessions, benchmarking) works on ONNX, so this is the only
-# module that knows a model can arrive in different forms.
-
 import pickle
 from dataclasses import dataclass
 from pathlib import Path
 
 import onnx
 import torch
+from torch import nn
 
 from qia.models.registry import available, build
 from qia.quantize.onnx import export_onnx
@@ -19,9 +15,11 @@ _IMAGE_INPUT_RANK = 4  # (batch, channels, height, width)
 
 @dataclass(frozen=True)
 class ResolvedModel:
+    """a model ready for quantization: a name for the results and its fp32 onnx file"""
+
     name: str
     onnx_path: Path
-    reference_accuracy: float | None = None  # PyTorch test accuracy, if the checkpoint records it
+    reference_accuracy: float | None = None  # pytorch test accuracy, if the checkpoint records it
 
 
 @dataclass(frozen=True)
@@ -39,29 +37,21 @@ def resolve_model(
     num_classes: int,
     architecture: str | None = None,
 ) -> ResolvedModel:
-    """Validate ``source`` and return it as an FP32 ONNX file."""
+    """validate ``source`` and return it as an fp32 onnx file"""
     if not source.is_file():
         msg = f"Model file not found: {source}"
         raise FileNotFoundError(msg)
     suffix = source.suffix.lower()
 
-    # ONNX is accepted from any source after validation, and used as it is.
+    # onnx is accepted from any source after validation, and used as it is
     if suffix == ".onnx":
         _validate_onnx(source, image_shape)
         return ResolvedModel(source.stem, source)
 
-    # PyTorch files are only ever read as weights for a built-in architecture (constraint C3).
+    # pytorch files are only ever read as weights for a built-in architecture (constraint C3)
     if suffix in {".pt", ".pth"}:
         weights = _load_weights(source, architecture)
-        model = build(weights.architecture, num_classes)
-        try:
-            model.load_state_dict(weights.state_dict)
-        except RuntimeError as error:
-            msg = (
-                f"{source.name} does not contain weights for {weights.architecture} "
-                f"with {num_classes} classes"
-            )
-            raise ValueError(msg) from error
+        model = _build(weights, source.name, num_classes)
         onnx_path = workdir / f"{weights.architecture}_fp32.onnx"
         export_onnx(model, onnx_path, image_shape)
         return ResolvedModel(weights.architecture, onnx_path, weights.reference_accuracy)
@@ -70,10 +60,31 @@ def resolve_model(
     raise ValueError(msg)
 
 
+def load_built_in(
+    source: Path, num_classes: int, architecture: str | None = None
+) -> tuple[str, nn.Module]:
+    """a built-in architecture with its weights read safely from a pytorch file"""
+    weights = _load_weights(source, architecture)
+    return weights.architecture, _build(weights, source.name, num_classes)
+
+
+def _build(weights: _Weights, file_name: str, num_classes: int) -> nn.Module:
+    model = build(weights.architecture, num_classes)
+    try:
+        model.load_state_dict(weights.state_dict)
+    except RuntimeError as error:
+        msg = (
+            f"{file_name} does not contain weights for {weights.architecture} "
+            f"with {num_classes} classes"
+        )
+        raise ValueError(msg) from error
+    return model
+
+
 def _load_weights(path: Path, architecture: str | None) -> _Weights:
-    """Read tensors from ``path`` without executing anything it contains."""
-    # weights_only=True restricts unpickling to tensors and plain containers. Building any other
-    # object, which is how a malicious file runs code, raises instead.
+    """read tensors from ``path`` without executing anything it contains"""
+    # weights_only=True restricts unpickling to tensors and plain containers, building any other
+    # object, which is how a malicious file runs code, raises instead
     try:
         content = torch.load(path, weights_only=True, map_location="cpu")
     except pickle.UnpicklingError as error:
@@ -82,7 +93,7 @@ def _load_weights(path: Path, architecture: str | None) -> _Weights:
 
     reference: float | None = None
     if isinstance(content, dict) and "state_dict" in content:
-        # A checkpoint written by qia train: it names its architecture and records its accuracy.
+        # a checkpoint written by qia train: it names its architecture and records its accuracy
         name = architecture or content.get("model")
         state_dict = content["state_dict"]
         recorded = content.get("metadata", {}).get("test_accuracy")
@@ -99,7 +110,7 @@ def _load_weights(path: Path, architecture: str | None) -> _Weights:
 
 
 def _validate_onnx(path: Path, image_shape: tuple[int, int, int]) -> None:
-    """Reject files that are too large, malformed, split across files or not image classifiers."""
+    """reject files that are too large, malformed, split across files or not image classifiers"""
     size = path.stat().st_size
     if size > MAX_ONNX_BYTES:
         msg = f"{path.name} is {size / 1e6:.0f} MB; the limit is {MAX_ONNX_BYTES / 1e6:.0f} MB"
