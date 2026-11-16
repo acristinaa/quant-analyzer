@@ -1,0 +1,197 @@
+2026-11-16 09:24:30,136  commit 333643883ebb72dd70a760e32d2ef4c848911195 on Intel(R) Xeon(R) CPU @ 2.20GHz, 6 physical cores
+2026-11-16 09:24:54,208  Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+2026-11-16 09:24:54,314  Quantization parameters for tensor:"input" not specified
+2026-11-16 09:24:54,316  Quantization parameters for tensor:"/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,317  Quantization parameters for tensor:"/layer1/layer1.0/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,318  Quantization parameters for tensor:"/layer1/layer1.0/relu_1/Relu_output_0" not specified
+2026-11-16 09:24:54,319  Quantization parameters for tensor:"/layer1/layer1.1/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,320  Quantization parameters for tensor:"/layer1/layer1.1/relu_1/Relu_output_0" not specified
+2026-11-16 09:24:54,321  Quantization parameters for tensor:"/layer2/layer2.0/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,323  Quantization parameters for tensor:"/layer2/layer2.0/relu_1/Relu_output_0" not specified
+2026-11-16 09:24:54,325  Quantization parameters for tensor:"/layer2/layer2.1/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,326  Quantization parameters for tensor:"/layer2/layer2.1/relu_1/Relu_output_0" not specified
+2026-11-16 09:24:54,329  Quantization parameters for tensor:"/layer3/layer3.0/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,333  Quantization parameters for tensor:"/layer3/layer3.0/relu_1/Relu_output_0" not specified
+2026-11-16 09:24:54,337  Quantization parameters for tensor:"/layer3/layer3.1/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,340  Quantization parameters for tensor:"/layer3/layer3.1/relu_1/Relu_output_0" not specified
+2026-11-16 09:24:54,347  Quantization parameters for tensor:"/layer4/layer4.0/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,363  Quantization parameters for tensor:"/layer4/layer4.0/relu_1/Relu_output_0" not specified
+2026-11-16 09:24:54,376  Quantization parameters for tensor:"/layer4/layer4.1/relu/Relu_output_0" not specified
+2026-11-16 09:24:54,391  Quantization parameters for tensor:"/Flatten_output_0" not specified
+2026-11-16 09:24:54,550  Performing symbolic shape inference...
+2026-11-16 09:25:03,809  Performing symbolic shape inference...
+2026-11-16 09:25:11,662  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:25:36,011  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:26:11,372  Performing symbolic shape inference...
+2026-11-16 09:29:19,460  Performing symbolic shape inference...
+2026-11-16 09:32:27,917  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:35:54,774  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 49
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:39:32,451  Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+2026-11-16 09:39:32,486  Quantization parameters for tensor:"input" not specified
+2026-11-16 09:39:32,487  Quantization parameters for tensor:"/features/features.0/features.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,488  Quantization parameters for tensor:"/features/features.1/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,489  Quantization parameters for tensor:"/features/features.1/conv/conv.1/Conv_output_0" not specified
+2026-11-16 09:39:32,490  Quantization parameters for tensor:"/features/features.2/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,491  Quantization parameters for tensor:"/features/features.2/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,492  Quantization parameters for tensor:"/features/features.2/conv/conv.2/Conv_output_0" not specified
+2026-11-16 09:39:32,493  Quantization parameters for tensor:"/features/features.3/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,494  Quantization parameters for tensor:"/features/features.3/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,495  Quantization parameters for tensor:"/features/features.3/Add_output_0" not specified
+2026-11-16 09:39:32,496  Quantization parameters for tensor:"/features/features.4/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,497  Quantization parameters for tensor:"/features/features.4/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,498  Quantization parameters for tensor:"/features/features.4/conv/conv.2/Conv_output_0" not specified
+2026-11-16 09:39:32,499  Quantization parameters for tensor:"/features/features.5/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,500  Quantization parameters for tensor:"/features/features.5/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,501  Quantization parameters for tensor:"/features/features.5/Add_output_0" not specified
+2026-11-16 09:39:32,502  Quantization parameters for tensor:"/features/features.6/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,503  Quantization parameters for tensor:"/features/features.6/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,504  Quantization parameters for tensor:"/features/features.6/Add_output_0" not specified
+2026-11-16 09:39:32,505  Quantization parameters for tensor:"/features/features.7/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,507  Quantization parameters for tensor:"/features/features.7/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,508  Quantization parameters for tensor:"/features/features.7/conv/conv.2/Conv_output_0" not specified
+2026-11-16 09:39:32,509  Quantization parameters for tensor:"/features/features.8/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,511  Quantization parameters for tensor:"/features/features.8/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,512  Quantization parameters for tensor:"/features/features.8/Add_output_0" not specified
+2026-11-16 09:39:32,513  Quantization parameters for tensor:"/features/features.9/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,515  Quantization parameters for tensor:"/features/features.9/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,516  Quantization parameters for tensor:"/features/features.9/Add_output_0" not specified
+2026-11-16 09:39:32,517  Quantization parameters for tensor:"/features/features.10/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,519  Quantization parameters for tensor:"/features/features.10/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,520  Quantization parameters for tensor:"/features/features.10/Add_output_0" not specified
+2026-11-16 09:39:32,521  Quantization parameters for tensor:"/features/features.11/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,523  Quantization parameters for tensor:"/features/features.11/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,524  Quantization parameters for tensor:"/features/features.11/conv/conv.2/Conv_output_0" not specified
+2026-11-16 09:39:32,526  Quantization parameters for tensor:"/features/features.12/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,528  Quantization parameters for tensor:"/features/features.12/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,529  Quantization parameters for tensor:"/features/features.12/Add_output_0" not specified
+2026-11-16 09:39:32,531  Quantization parameters for tensor:"/features/features.13/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,533  Quantization parameters for tensor:"/features/features.13/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,534  Quantization parameters for tensor:"/features/features.13/Add_output_0" not specified
+2026-11-16 09:39:32,536  Quantization parameters for tensor:"/features/features.14/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,538  Quantization parameters for tensor:"/features/features.14/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,540  Quantization parameters for tensor:"/features/features.14/conv/conv.2/Conv_output_0" not specified
+2026-11-16 09:39:32,543  Quantization parameters for tensor:"/features/features.15/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,544  Quantization parameters for tensor:"/features/features.15/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,547  Quantization parameters for tensor:"/features/features.15/Add_output_0" not specified
+2026-11-16 09:39:32,549  Quantization parameters for tensor:"/features/features.16/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,550  Quantization parameters for tensor:"/features/features.16/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,553  Quantization parameters for tensor:"/features/features.16/Add_output_0" not specified
+2026-11-16 09:39:32,555  Quantization parameters for tensor:"/features/features.17/conv/conv.0/conv.0.2/Clip_output_0" not specified
+2026-11-16 09:39:32,557  Quantization parameters for tensor:"/features/features.17/conv/conv.1/conv.1.2/Clip_output_0" not specified
+2026-11-16 09:39:32,560  Quantization parameters for tensor:"/features/features.17/conv/conv.2/Conv_output_0" not specified
+2026-11-16 09:39:32,565  Quantization parameters for tensor:"/Flatten_output_0" not specified
+2026-11-16 09:39:32,674  Performing symbolic shape inference...
+2026-11-16 09:39:38,081  Performing symbolic shape inference...
+2026-11-16 09:39:45,305  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 101
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:40:34,315  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 101
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:41:50,677  Performing symbolic shape inference...
+2026-11-16 09:42:32,796  Performing symbolic shape inference...
+2026-11-16 09:43:03,457  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 101
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:44:17,678  Performing symbolic shape inference...
+Collecting tensor data and making histogram ...
+Finding optimal threshold for each tensor using 'entropy' algorithm ...
+Number of tensors : 101
+Number of histogram bins : 128 (The number may increase depends on the data it collects)
+Number of quantized bins : 128
+2026-11-16 09:45:34,919  [1/66] resnet18 static_per_channel_entropy gpu, repeat 0
+2026-11-16 09:45:38,461  [2/66] mobilenet_v2 static_per_tensor_entropy gpu, repeat 0
+2026-11-16 09:45:42,474  [3/66] mobilenet_v2 static_per_tensor gpu, repeat 0
+2026-11-16 09:45:46,487  [4/66] resnet18 fp32 gpu, repeat 0
+2026-11-16 09:45:51,502  [5/66] resnet18 fp32 cpu, repeat 0
+2026-11-16 09:46:28,501  [6/66] mobilenet_v2 static_per_channel gpu, repeat 0
+2026-11-16 09:46:32,557  [7/66] mobilenet_v2 fp32 cpu, repeat 0
+2026-11-16 09:46:46,382  [8/66] resnet18 static_per_tensor cpu, repeat 0
+2026-11-16 09:46:59,672  [9/66] resnet18 static_per_channel cpu, repeat 0
+2026-11-16 09:47:12,927  [10/66] resnet18 static_per_tensor_entropy gpu, repeat 0
+2026-11-16 09:47:16,489  [11/66] resnet18 static_per_channel_entropy cpu, repeat 0
+2026-11-16 09:47:29,735  [12/66] resnet18 static_per_tensor gpu, repeat 0
+2026-11-16 09:47:33,289  [13/66] resnet18 static_per_tensor_entropy cpu, repeat 0
+2026-11-16 09:47:46,379  [14/66] mobilenet_v2 fp32 gpu, repeat 0
+2026-11-16 09:47:50,341  [15/66] mobilenet_v2 static_per_channel cpu, repeat 0
+2026-11-16 09:47:58,455  [16/66] mobilenet_v2 static_per_channel_entropy gpu, repeat 0
+2026-11-16 09:48:02,018  [17/66] mobilenet_v2 static_per_tensor_entropy cpu, repeat 0
+2026-11-16 09:48:09,938  [18/66] mobilenet_v2 static_per_channel_entropy cpu, repeat 0
+2026-11-16 09:48:18,103  [19/66] resnet18 static_per_channel gpu, repeat 0
+2026-11-16 09:48:21,655  [20/66] resnet18 dynamic cpu, repeat 0
+2026-11-16 09:50:18,745  [21/66] mobilenet_v2 static_per_tensor cpu, repeat 0
+2026-11-16 09:50:26,751  [22/66] mobilenet_v2 dynamic cpu, repeat 0
+2026-11-16 09:53:19,522  [23/66] mobilenet_v2 static_per_channel gpu, repeat 1
+2026-11-16 09:53:23,068  [24/66] resnet18 static_per_channel_entropy cpu, repeat 1
+2026-11-16 09:53:36,422  [25/66] mobilenet_v2 static_per_tensor cpu, repeat 1
+2026-11-16 09:53:44,606  [26/66] resnet18 static_per_tensor_entropy gpu, repeat 1
+2026-11-16 09:53:48,134  [27/66] mobilenet_v2 static_per_tensor_entropy gpu, repeat 1
+2026-11-16 09:53:51,805  [28/66] mobilenet_v2 static_per_channel_entropy gpu, repeat 1
+2026-11-16 09:53:55,439  [29/66] mobilenet_v2 fp32 cpu, repeat 1
+2026-11-16 09:54:09,512  [30/66] mobilenet_v2 dynamic cpu, repeat 1
+2026-11-16 09:57:02,295  [31/66] resnet18 fp32 cpu, repeat 1
+2026-11-16 09:57:39,257  [32/66] mobilenet_v2 static_per_channel_entropy cpu, repeat 1
+2026-11-16 09:57:47,352  [33/66] resnet18 dynamic cpu, repeat 1
+2026-11-16 09:59:44,003  [34/66] mobilenet_v2 fp32 gpu, repeat 1
+2026-11-16 09:59:47,992  [35/66] resnet18 fp32 gpu, repeat 1
+2026-11-16 09:59:52,563  [36/66] resnet18 static_per_channel_entropy gpu, repeat 1
+2026-11-16 09:59:56,132  [37/66] resnet18 static_per_tensor gpu, repeat 1
+2026-11-16 09:59:59,679  [38/66] mobilenet_v2 static_per_channel cpu, repeat 1
+2026-11-16 10:00:07,853  [39/66] mobilenet_v2 static_per_tensor_entropy cpu, repeat 1
+2026-11-16 10:00:15,642  [40/66] resnet18 static_per_channel cpu, repeat 1
+2026-11-16 10:00:28,860  [41/66] resnet18 static_per_channel gpu, repeat 1
+2026-11-16 10:00:32,426  [42/66] resnet18 static_per_tensor cpu, repeat 1
+2026-11-16 10:00:45,599  [43/66] mobilenet_v2 static_per_tensor gpu, repeat 1
+2026-11-16 10:00:49,199  [44/66] resnet18 static_per_tensor_entropy cpu, repeat 1
+2026-11-16 10:01:02,367  [45/66] mobilenet_v2 static_per_tensor gpu, repeat 2
+2026-11-16 10:01:05,930  [46/66] mobilenet_v2 static_per_channel_entropy gpu, repeat 2
+2026-11-16 10:01:09,425  [47/66] mobilenet_v2 static_per_tensor cpu, repeat 2
+2026-11-16 10:01:17,580  [48/66] resnet18 static_per_channel_entropy gpu, repeat 2
+2026-11-16 10:01:21,263  [49/66] resnet18 static_per_tensor_entropy cpu, repeat 2
+2026-11-16 10:01:34,652  [50/66] mobilenet_v2 fp32 gpu, repeat 2
+2026-11-16 10:01:38,602  [51/66] resnet18 static_per_tensor gpu, repeat 2
+2026-11-16 10:01:42,122  [52/66] mobilenet_v2 static_per_tensor_entropy cpu, repeat 2
+2026-11-16 10:01:49,985  [53/66] resnet18 fp32 gpu, repeat 2
+2026-11-16 10:01:54,516  [54/66] mobilenet_v2 static_per_channel gpu, repeat 2
+2026-11-16 10:01:58,070  [55/66] mobilenet_v2 dynamic cpu, repeat 2
+2026-11-16 10:04:49,973  [56/66] resnet18 fp32 cpu, repeat 2
+2026-11-16 10:05:27,264  [57/66] mobilenet_v2 static_per_channel cpu, repeat 2
+2026-11-16 10:05:35,460  [58/66] resnet18 static_per_channel cpu, repeat 2
+2026-11-16 10:05:48,777  [59/66] mobilenet_v2 static_per_channel_entropy cpu, repeat 2
+2026-11-16 10:05:57,068  [60/66] resnet18 static_per_channel gpu, repeat 2
+2026-11-16 10:06:00,548  [61/66] resnet18 static_per_tensor_entropy gpu, repeat 2
+2026-11-16 10:06:04,011  [62/66] resnet18 static_per_channel_entropy cpu, repeat 2
+2026-11-16 10:06:17,214  [63/66] mobilenet_v2 fp32 cpu, repeat 2
+2026-11-16 10:06:30,730  [64/66] mobilenet_v2 static_per_tensor_entropy gpu, repeat 2
+2026-11-16 10:06:34,200  [65/66] resnet18 static_per_tensor cpu, repeat 2
+2026-11-16 10:06:47,378  [66/66] resnet18 dynamic cpu, repeat 2
+2026-11-16 10:08:43,279  run 1 stored in /content/results/results.db
