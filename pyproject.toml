@@ -22,8 +22,8 @@ dependencies = [
 
 [project.optional-dependencies]
 # Exactly one of cpu / gpu per machine: both packages install the same `onnxruntime` module.
-cpu = ["onnxruntime>=1.20"]
-gpu = ["onnxruntime-gpu>=1.20", "tensorrt-cu12>=10,<11"]
+cpu = ["onnxruntime>=1.31"]
+gpu = ["onnxruntime-gpu>=1.31", "tensorrt-cu12>=10,<11"]
 dev = [
     "ruff>=0.16",
     "mypy>=1.11",
