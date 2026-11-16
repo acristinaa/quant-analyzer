@@ -12,6 +12,7 @@ license = { text = "MIT" }
 authors = [{ name = "Cristina Ayala" }]
 
 dependencies = [
+    "matplotlib>=3.8",
     "numpy>=2.0",
     "onnx>=1.17",
     "psutil>=5.9",
