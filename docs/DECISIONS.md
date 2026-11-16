@@ -160,3 +160,29 @@ still ran every GPU node, and reproduced the spike's GPU numbers within 3 %.
 sets `LD_LIBRARY_PATH` before calling `qia`. The runtime's disk is deleted on disconnect; the
 log was not copied in time and was restored from the notebook output, and the runner notebook
 now copies it to Drive with the other files
+
+## 2026-11-16 why per-tensor did not hurt MobileNetV2
+
+Static per-tensor lost at most 0.3 points on MobileNetV2, although depthwise convolutions are the textbook case where per-tensor weight quantization fails
+
+Nagel et al. (2019) show per-tensor quantization dropping MobileNetV2 on ImageNet to near-chance accuracy, because channel ranges in its depthwise layers differ widely once batch norm is folded in
+
+Measured with `qia weights` on both trained checkpoints, with batch norm folded into each convolution as ONNX Runtime does before quantizing, per-layer values in `results/weights_resnet18.csv` and `results/weights_mobilenet_v2.csv`
+
+| Model, layers | Count | Largest range ratio | Median SQNR per-tensor | Median SQNR per-channel |
+|---|---|---|---|---|
+| ResNet-18, regular | 20 | 6.6 | 34.6 dB | 41.2 dB |
+| MobileNetV2, regular | 35 | 4.9 | 38.2 dB | 43.8 dB |
+| MobileNetV2, depthwise | 17 | 10.9 | 33.3 dB | 48.8 dB |
+
+Depthwise layers lose the most under per-tensor, 15.5 dB or about 2.6 bits against about 1 bit for regular layers, so the expected effect is there but small
+
+In no layer of either model is the largest channel more than 11 times the typical one
+
+The worst layer is at 27.9 dB in MobileNetV2 and 27.7 dB in ResNet-18, so per-tensor leaves every layer of both models with about 4.5 bits of effective precision
+
+Four of the five worst MobileNetV2 layers are the depthwise convolution of the first block of a stage, an observation from one checkpoint and not a rule
+
+Likely explanation, not tested: weight decay on every layer kept channel ranges similar, and activations are quantized per-tensor in both static configurations, so their rounding error may hide the difference in the weights
+
+The per-tensor result therefore holds for these checkpoints and is not evidence that per-tensor is safe for MobileNetV2 trained another way
