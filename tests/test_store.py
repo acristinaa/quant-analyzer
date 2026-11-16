@@ -113,3 +113,11 @@ def test_validity_check_2_invalidates_results_whose_accuracy_differs_across_repe
         ("static_per_channel", None),
         ("dynamic", "accuracy differs across repeats"),
     }
+
+
+def test_latest_run_is_the_most_recently_started(tmp_path: Path) -> None:
+    with ResultStore(tmp_path / "results.db") as store:
+        store.start_run(RUN)
+        second = store.start_run(RUN)
+
+        assert store.latest_run_id() == second

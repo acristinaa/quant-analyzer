@@ -3,6 +3,7 @@ import logging
 from dataclasses import replace
 from pathlib import Path
 
+from qia.analysis.summary import summarize, write_csv
 from qia.data.base import DatasetLoader, FirstImages
 from qia.data.cifar10 import Cifar10Loader
 from qia.data.imagefolder import ImageFolderLoader
@@ -80,6 +81,17 @@ def _run_command(args: argparse.Namespace) -> None:
     logger.info("run %d stored in %s", run_id, args.db)
 
 
+def _report_command(args: argparse.Namespace) -> None:
+    if not args.db.is_file():
+        msg = f"Results database not found: {args.db}"
+        raise FileNotFoundError(msg)
+    with ResultStore(args.db) as store:
+        run_id = args.run if args.run is not None else store.latest_run_id()
+        summaries = summarize(store.measurements(run_id))
+    write_csv(summaries, args.out / "summary.csv")
+    logger.info("%d summaries of run %d written to %s", len(summaries), run_id, args.out)
+
+
 def _dataset(name: str, data_dir: Path, seed: int) -> DatasetLoader:
     """cifar10, or a labelled image directory with one subfolder per class"""
     if name == "cifar10":
@@ -127,6 +139,11 @@ def main(argv: list[str] | None = None) -> None:
     run_parser.add_argument("--db", type=Path, default=Path("results/results.db"))
     run_parser.set_defaults(handler=_run_command)
 
+    report_parser = commands.add_parser("report", help="summarize a run into csv")
+    report_parser.add_argument("--db", type=Path, default=Path("results/results.db"))
+    report_parser.add_argument("--run", type=int, help="run id, the latest run by default")
+    report_parser.add_argument("--out", type=Path, default=Path("results"))
+    report_parser.set_defaults(handler=_report_command)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")
     args.handler(args)

@@ -192,6 +192,14 @@ class ResultStore:
             )
         return cursor.rowcount
 
+    def latest_run_id(self) -> int:
+        """id of the most recent run"""
+        (run_id,) = self._db.execute("SELECT MAX(run_id) FROM runs").fetchone()
+        if run_id is None:
+            msg = "the database contains no runs"
+            raise ValueError(msg)
+        return int(run_id)
+
     def measurements(self, run_id: int) -> list[Measurement]:
         """Every measured (not skipped) result of a run with its raw timings, in recorded order"""
         rows = self._db.execute(
