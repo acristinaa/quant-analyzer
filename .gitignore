@@ -22,6 +22,7 @@ fresh312/
 
 results/raw_logs/
 *.log
+!results/*.log
 *.db
 
 
