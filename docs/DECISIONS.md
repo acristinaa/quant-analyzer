@@ -142,3 +142,21 @@ instead, shrinking 8-fold to a 4x4 feature map.
 
 **Target rationale.** MobileNetV2 reaches around 92–94 % on CIFAR-10 with long schedules; the
 target allowed for this project's 30-epoch schedule.
+
+## 2026-11-16 — benchmark run on Colab
+
+**Run.** Commit `3336438`, Google Colab with an NVIDIA L4 and an Intel Xeon @ 2.20 GHz
+(6 physical cores), ONNX Runtime 1.32.0, TensorRT 10.16.1.11, PyTorch 2.14.1 on CUDA 13. Both
+models, FP32 and five quantization configurations, CPU and GPU, three repeats: 66 measurements
+in 44 minutes, in one session. All 66 passed the three validity checks; dynamic quantization was
+skipped on the GPU by design. The database (`run_id` 1) stays outside git; exact package
+versions are in `results/pip-freeze-colab.txt`
+
+**Environment change since the spike.** Colab moved from ONNX Runtime 1.31 (CUDA 12) to 1.32
+(CUDA 13) between October and this run. A check run on 500 images confirmed that TensorRT 10
+still ran every GPU node, and reproduced the spike's GPU numbers within 3 %.
+
+**Lessons.** TensorRT's libraries are not on the loader path of a separate process, so the runner
+sets `LD_LIBRARY_PATH` before calling `qia`. The runtime's disk is deleted on disconnect; the
+log was not copied in time and was restored from the notebook output, and the runner notebook
+now copies it to Drive with the other files
