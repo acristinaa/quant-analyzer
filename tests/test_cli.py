@@ -1,3 +1,4 @@
+import csv
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -67,3 +68,33 @@ def test_nfr4_qia_run_benchmarks_an_external_model_on_a_user_dataset_end_to_end(
         ).fetchall()
     cells = 1 + len(CONFIGS)
     assert sorted(rows) == [("cpu", "ok", cells), ("gpu", "skipped", cells)]
+
+
+def test_qia_compare_tests_the_configurations_of_a_stored_run_against_each_other(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(harness, "_available_providers", lambda: {"CPUExecutionProvider"})
+    database = tmp_path / "results.db"
+    main(
+        [
+            "run",
+            "--model",
+            str(_external_onnx(tmp_path / "their_model.onnx")),
+            "--dataset",
+            str(_image_folder(tmp_path / "images")),
+            "--repeats",
+            "1",
+            "--workdir",
+            str(tmp_path / "work"),
+            "--db",
+            str(database),
+        ]
+    )
+
+    main(["compare", "--db", str(database), "--out", str(tmp_path / "out")])
+
+    with (tmp_path / "out" / "significance.csv").open() as file:
+        rows = list(csv.DictReader(file))
+    # five configurations against fp32, plus four pairs of static ones one setting apart
+    assert len(rows) == 9
+    assert all(row["model"] == "their_model" and row["target"] == "cpu" for row in rows)

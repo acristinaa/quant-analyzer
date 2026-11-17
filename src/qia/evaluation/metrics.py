@@ -50,6 +50,21 @@ def onnx_top1_accuracy(
     return _accuracy(predict, dataset, batch_size)
 
 
+def onnx_correct(
+    session: ort.InferenceSession,
+    dataset: Dataset[Sample],
+    *,
+    batch_size: int = MAX_BATCH,
+) -> list[bool]:
+    """whether each sample is classified correctly, in dataset order"""
+    input_name = session.get_inputs()[0].name
+    correct: list[bool] = []
+    for images, labels in DataLoader(dataset, batch_size=batch_size):
+        logits = torch.from_numpy(session.run(None, {input_name: images.numpy()})[0])
+        correct.extend((logits.argmax(dim=1) == labels).tolist())
+    return correct
+
+
 def _accuracy(predict: Predictor, dataset: Dataset[Sample], batch_size: int) -> float:
     """Fraction of samples whose predicted class is the true label"""
     correct = 0

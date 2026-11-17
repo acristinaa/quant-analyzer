@@ -1,5 +1,3 @@
-"""SQLite persistence for benchmark results: every number traceable to its run and raw timings"""
-
 import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -49,12 +47,18 @@ CREATE TABLE IF NOT EXISTS raw_timings (
     ms             REAL    NOT NULL,
     PRIMARY KEY (measurement_id, kind, iteration)
 );
+
+-- one byte per test image in test set order: 1 if it was classified correctly, 0 if not
+CREATE TABLE IF NOT EXISTS predictions (
+    measurement_id INTEGER PRIMARY KEY REFERENCES measurements (measurement_id),
+    correct        BLOB    NOT NULL
+);
 """
 
 
 @dataclass(frozen=True)
 class RunInfo:
-    """The code, machine and libraries a benchmark run was produced with (FR8)"""
+    """the code, machine and libraries a benchmark run was produced with (FR8)"""
 
     git_commit: str
     seed: int
@@ -68,7 +72,7 @@ class RunInfo:
 
 @dataclass(frozen=True)
 class Measurement:
-    """One model, configuration and target, measured once (one repeat)"""
+    """one model, configuration and target, measured once (one repeat)"""
 
     model: str
     config: str
@@ -79,13 +83,15 @@ class Measurement:
     latency: Timings
     throughput: Timings
     throughput_batch: int
+    # set when a validity check in docs/PROTOCOL.md failed, the numbers are kept regardless
     invalid_reason: str | None = None
-    """Set when a validity check in docs/PROTOCOL.md failed; the numbers are kept regardless"""
+    # whether each test image was classified correctly, in test set order
+    correct: tuple[bool, ...] | None = None
 
 
 @dataclass(frozen=True)
 class Skip:
-    """A model, configuration and target that was not measured, and why (FR6)"""
+    """a model, configuration and target that was not measured, and why (FR6)"""
 
     model: str
     config: str
@@ -94,7 +100,7 @@ class Skip:
 
 
 class ResultStore:
-    """Benchmark results in one SQLite file"""
+    """benchmark results in one sqlite file"""
 
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,7 +123,7 @@ class ResultStore:
         self._db.close()
 
     def start_run(self, info: RunInfo) -> int:
-        """Record the context of a new run and return its id."""
+        """record the context of a new run and return its id"""
         started_at = datetime.now(UTC).isoformat(timespec="seconds")
         with self._db:
             cursor = self._db.execute(
@@ -130,7 +136,7 @@ class ResultStore:
         return _row_id(cursor)
 
     def record(self, run_id: int, m: Measurement) -> int:
-        """Store one measurement and every raw timing behind it, in one transaction."""
+        """store one measurement with everything behind it, in one transaction"""
         with self._db:
             cursor = self._db.execute(
                 """INSERT INTO measurements (run_id, model, config, target, repeat_idx, status,
@@ -162,10 +168,15 @@ class ResultStore:
                     for iteration, ms in enumerate(timings.raw_ms)
                 ],
             )
+            if m.correct is not None:
+                self._db.execute(
+                    "INSERT INTO predictions (measurement_id, correct) VALUES (?, ?)",
+                    (measurement_id, bytes(m.correct)),
+                )
         return measurement_id
 
     def record_skip(self, run_id: int, skip: Skip) -> None:
-        """Record that a model, configuration and target was not measured."""
+        """record that a model, configuration and target was not measured"""
         with self._db:
             self._db.execute(
                 """INSERT INTO measurements (run_id, model, config, target, repeat_idx, status,
@@ -175,9 +186,9 @@ class ResultStore:
             )
 
     def invalidate_inconsistent_repeats(self, run_id: int) -> int:
-        """Mark results invalid where accuracy differs across repeats; return how many"""
-        # Inference on fixed inputs is deterministic, so differing accuracy means a bug
-        # (validity check 2 in docs/PROTOCOL.md).
+        """mark results invalid where accuracy differs across repeats, return how many"""
+        # inference on fixed inputs is deterministic, so differing accuracy means a bug
+        # (validity check 2 in docs/PROTOCOL.md)
         with self._db:
             cursor = self._db.execute(
                 """UPDATE measurements
@@ -201,7 +212,7 @@ class ResultStore:
         return int(run_id)
 
     def measurements(self, run_id: int) -> list[Measurement]:
-        """Every measured (not skipped) result of a run with its raw timings, in recorded order"""
+        """every measured (not skipped) result of a run with its raw data, in recorded order"""
         rows = self._db.execute(
             """SELECT measurement_id, model, config, target, repeat_idx, reason, accuracy,
                    size_bytes, throughput_batch
@@ -222,6 +233,7 @@ class ResultStore:
                 throughput=self._timings(measurement_id, "throughput"),
                 throughput_batch=throughput_batch,
                 invalid_reason=reason,
+                correct=self._correct(measurement_id),
             )
             for (
                 measurement_id,
@@ -236,8 +248,23 @@ class ResultStore:
             ) in rows
         ]
 
+    def correctness(self, run_id: int) -> dict[tuple[str, str, Target], tuple[bool, ...]]:
+        """per valid model, configuration and target: whether each test image was correct"""
+        # latest repeat first, so the first repeat is the one left in the result
+        rows = self._db.execute(
+            """SELECT model, config, target, correct
+               FROM measurements JOIN predictions USING (measurement_id)
+               WHERE run_id = ? AND status = 'ok'
+               ORDER BY repeat_idx DESC""",
+            (run_id,),
+        ).fetchall()
+        return {
+            (model, config, target): tuple(bool(byte) for byte in correct)
+            for model, config, target, correct in rows
+        }
+
     def skips(self, run_id: int) -> list[Skip]:
-        """Every skipped model, configuration and target of a run."""
+        """every skipped model, configuration and target of a run"""
         rows = self._db.execute(
             """SELECT model, config, target, reason FROM measurements
                WHERE run_id = ? AND status = 'skipped'
@@ -254,6 +281,12 @@ class ResultStore:
             (measurement_id, kind),
         ).fetchall()
         return Timings(tuple(ms for (ms,) in rows))
+
+    def _correct(self, measurement_id: int) -> tuple[bool, ...] | None:
+        row = self._db.execute(
+            "SELECT correct FROM predictions WHERE measurement_id = ?", (measurement_id,)
+        ).fetchone()
+        return None if row is None else tuple(bool(byte) for byte in row[0])
 
 
 def _row_id(cursor: sqlite3.Cursor) -> int:

@@ -101,6 +101,7 @@ def test_every_cpu_cell_is_measured_each_repeat_and_the_missing_gpu_is_skipped(
     assert {m.config for m in measurements} == {"fp32", *CONFIGS}
     assert all(m.target == "cpu" and m.invalid_reason is None for m in measurements)
     assert all(len(m.latency.raw_ms) == 3 for m in measurements)
+    assert all(m.correct is not None and len(m.correct) == 20 for m in measurements)
     assert len(skips) == 1 + len(CONFIGS)
     assert all(s.target == "gpu" and "not available" in s.reason for s in skips)
 

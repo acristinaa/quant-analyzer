@@ -121,3 +121,20 @@ def test_latest_run_is_the_most_recently_started(tmp_path: Path) -> None:
         second = store.start_run(RUN)
 
         assert store.latest_run_id() == second
+
+
+def test_per_image_results_round_trip_and_the_first_repeat_is_the_one_compared(
+    tmp_path: Path,
+) -> None:
+    first = replace(MEASUREMENT, correct=(True, False, True))
+    second = replace(MEASUREMENT, repeat_idx=1, correct=(True, True, True))
+    without = replace(MEASUREMENT, config="dynamic")
+    with ResultStore(tmp_path / "results.db") as store:
+        run_id = store.start_run(RUN)
+        for measurement in (first, second, without):
+            store.record(run_id, measurement)
+
+        assert store.measurements(run_id) == [first, second, without]
+        assert store.correctness(run_id) == {
+            ("resnet18", "static_per_channel", "cpu"): (True, False, True)
+        }
