@@ -5,13 +5,14 @@ from dataclasses import replace
 from pathlib import Path
 
 from qia.analysis.plots import write_figures
+from qia.analysis.significance import compare, write_comparisons
 from qia.analysis.summary import summarize, write_csv
 from qia.analysis.weights import layer_spreads, write_spreads
 from qia.data.base import DatasetLoader, FirstImages
 from qia.data.cifar10 import Cifar10Loader
 from qia.data.imagefolder import ImageFolderLoader
 from qia.environment import collect_run_info
-from qia.evaluation.harness import BenchmarkSpec, run_benchmark
+from qia.evaluation.harness import FP32, BenchmarkSpec, run_benchmark
 from qia.evaluation.metrics import top1_accuracy
 from qia.models.loader import load_built_in, resolve_model
 from qia.models.registry import available, build
@@ -85,10 +86,7 @@ def _run_command(args: argparse.Namespace) -> None:
 
 
 def _report_command(args: argparse.Namespace) -> None:
-    if not args.db.is_file():
-        msg = f"Results database not found: {args.db}"
-        raise FileNotFoundError(msg)
-    with ResultStore(args.db) as store:
+    with _existing_results(args.db) as store:
         run_id = args.run if args.run is not None else store.latest_run_id()
         summaries = summarize(store.measurements(run_id))
     write_csv(summaries, args.out / "summary.csv")
@@ -122,6 +120,44 @@ def _weights_command(args: argparse.Namespace) -> None:
             statistics.median(s.sqnr_per_channel_db for s in layers),
         )
     logger.info("layer table written to %s", path)
+
+
+def _compare_command(args: argparse.Namespace) -> None:
+    with _existing_results(args.db) as store:
+        run_id = args.run if args.run is not None else store.latest_run_id()
+        correct = store.correctness(run_id)
+    if not correct:
+        msg = f"run {run_id} has no per-image results: it was recorded before qia compare existed"
+        raise ValueError(msg)
+
+    measured = {config for _, config, _ in correct}
+    configs = [config for config in CONFIGS.values() if config.name in measured]
+    comparisons = compare(correct, configs, FP32)
+    path = args.out / "significance.csv"
+    write_comparisons(comparisons, path)
+    for c in comparisons:
+        logger.info(
+            "%s %s, %s vs %s: %.2f%% vs %.2f%%, only one correct on %d vs %d images, "
+            "p %.4f, corrected %.4f",
+            c.model,
+            c.target,
+            c.first,
+            c.second,
+            100 * c.accuracy_first,
+            100 * c.accuracy_second,
+            c.only_first,
+            c.only_second,
+            c.p_value,
+            c.p_holm,
+        )
+    logger.info("%d comparisons of run %d written to %s", len(comparisons), run_id, path)
+
+
+def _existing_results(db: Path) -> ResultStore:
+    if not db.is_file():
+        msg = f"Results database not found: {db}"
+        raise FileNotFoundError(msg)
+    return ResultStore(db)
 
 
 def _dataset(name: str, data_dir: Path, seed: int) -> DatasetLoader:
@@ -186,6 +222,14 @@ def main(argv: list[str] | None = None) -> None:
     weights_parser.add_argument("--num-classes", type=int, default=10)
     weights_parser.add_argument("--out", type=Path, default=Path("results"))
     weights_parser.set_defaults(handler=_weights_command)
+
+    compare_parser = commands.add_parser(
+        "compare", help="test whether accuracy differences between configurations are real"
+    )
+    compare_parser.add_argument("--db", type=Path, default=Path("results/results.db"))
+    compare_parser.add_argument("--run", type=int, help="run id, the latest run by default")
+    compare_parser.add_argument("--out", type=Path, default=Path("results"))
+    compare_parser.set_defaults(handler=_compare_command)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")

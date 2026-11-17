@@ -16,7 +16,7 @@ from qia.evaluation.latency import (
     WARMUP_ITERATIONS,
     time_calls,
 )
-from qia.evaluation.metrics import onnx_top1_accuracy
+from qia.evaluation.metrics import onnx_correct, onnx_top1_accuracy
 from qia.models.loader import ResolvedModel
 from qia.quantize.configs import QuantConfig
 from qia.quantize.onnx import quantize
@@ -33,12 +33,12 @@ from qia.storage.store import Measurement, ResultStore, Skip
 logger = logging.getLogger(__name__)
 
 FP32 = "fp32"
-EXPORT_TOLERANCE = 0.001  # validity check 1: FP32 ONNX within 0.1 points of PyTorch
+EXPORT_TOLERANCE = 0.001  # validity check 1: fp32 onnx within 0.1 points of pytorch
 
 
 @dataclass(frozen=True)
 class Timing:
-    """How many calls are discarded and timed (docs/PROTOCOL.md, Timing procedure)."""
+    """how many calls are discarded and timed (docs/PROTOCOL.md, timing procedure)"""
 
     warmup: int = WARMUP_ITERATIONS
     latency_iterations: int = LATENCY_ITERATIONS
@@ -47,7 +47,7 @@ class Timing:
 
 @dataclass(frozen=True)
 class BenchmarkSpec:
-    """Everything that defines a benchmark run apart from the data."""
+    """everything that defines a benchmark run apart from the data"""
 
     models: Sequence[ResolvedModel]
     configs: Sequence[QuantConfig]
@@ -60,7 +60,7 @@ class BenchmarkSpec:
 
 @dataclass(frozen=True)
 class _Cell:
-    """One model, configuration and target, quantized and checked, ready to be measured"""
+    """one model, configuration and target, quantized and checked, ready to be measured"""
 
     model: str
     config: str
@@ -72,7 +72,7 @@ class _Cell:
 
 @dataclass(frozen=True)
 class _TestInputs:
-    """The test set for accuracy, and its first images as one batch for timing"""
+    """the test set for accuracy, and its first images as one batch for timing"""
 
     dataset: Dataset[Sample]
     batch: npt.NDArray[np.float32]
@@ -85,7 +85,7 @@ def run_benchmark(
     store: ResultStore,
     run_id: int,
 ) -> None:
-    """Prepare every cell, measure each once per repeat in shuffled order, and store the results"""
+    """prepare every cell, measure each once per repeat in shuffled order, and store the results"""
     cells = _prepare(spec, data, workdir, store, run_id)
     test_set = data.test_set()
     inputs = _TestInputs(test_set, _first_batch(test_set, OPT_BATCH))
@@ -136,16 +136,7 @@ def _prepare(
                     store.record_skip(run_id, Skip(model.name, name, target, skip_reason))
                     continue
 
-                path = model.onnx_path
-                if config is not None:
-                    path = workdir / f"{model.name}_{name}_{target}.onnx"
-                    quantize(model.onnx_path, path, config, target, data.calibration_set())
-
-                engine_cache = None
-                if target == "gpu":
-                    engine_cache = workdir / "engines" / f"{model.name}_{name}"
-                    engine_cache.mkdir(parents=True, exist_ok=True)
-
+                path, engine_cache = _build(model, config, target, data, workdir)
                 placement = node_placement(path, target, sample, engine_cache=engine_cache)
                 placement_problem = None
                 if not runs_entirely_on(placement, target):
@@ -164,14 +155,35 @@ def _prepare(
     return cells
 
 
+def _build(
+    model: ResolvedModel,
+    config: QuantConfig | None,
+    target: Target,
+    data: DatasetLoader,
+    workdir: Path,
+) -> tuple[Path, Path | None]:
+    """the model file for one configuration and target, and its engine cache on the gpu"""
+    name = FP32 if config is None else config.name
+    path = model.onnx_path
+    if config is not None:
+        path = workdir / f"{model.name}_{name}_{target}.onnx"
+        quantize(model.onnx_path, path, config, target, data.calibration_set())
+
+    engine_cache = None
+    if target == "gpu":
+        engine_cache = workdir / "engines" / f"{model.name}_{name}"
+        engine_cache.mkdir(parents=True, exist_ok=True)
+    return path, engine_cache
+
+
 def _measure(cell: _Cell, repeat: int, spec: BenchmarkSpec, inputs: _TestInputs) -> Measurement:
-    """One repeat of one cell: accuracy, batch-1 latency, full-batch throughput and size."""
+    """one repeat of one cell: accuracy, batch-1 latency, full-batch throughput and size"""
     session = create_session(
         cell.path, cell.target, threads=spec.threads, engine_cache=cell.engine_cache
     )
     input_name = session.get_inputs()[0].name
     single = inputs.batch[:1]
-    accuracy = onnx_top1_accuracy(session, inputs.dataset)
+    correct = onnx_correct(session, inputs.dataset)
     latency = time_calls(
         lambda: session.run(None, {input_name: single}),
         warmup=spec.timing.warmup,
@@ -187,19 +199,20 @@ def _measure(cell: _Cell, repeat: int, spec: BenchmarkSpec, inputs: _TestInputs)
         config=cell.config,
         target=cell.target,
         repeat_idx=repeat,
-        accuracy=accuracy,
+        accuracy=sum(correct) / len(correct),
         size_bytes=_size(cell),
         latency=latency,
         throughput=throughput,
         throughput_batch=len(inputs.batch),
         invalid_reason=cell.invalid_reason,
+        correct=tuple(correct),
     )
 
 
 def _check_export(
     model: ResolvedModel, test_set: Dataset[Sample], threads: int | None
 ) -> str | None:
-    """Validity check 1: FP32 ONNX accuracy must match the PyTorch reference within 0.1 points"""
+    """validity check 1: fp32 onnx accuracy must match the pytorch reference within 0.1 points"""
     if model.reference_accuracy is None:
         return None
     session = create_session(model.onnx_path, "cpu", threads=threads)
@@ -210,7 +223,7 @@ def _check_export(
 
 
 def _skip_reason(config: QuantConfig | None, target: Target, available: set[str]) -> str | None:
-    """Why a cell cannot be measured on this machine, or None if it can."""
+    """why a cell cannot be measured on this machine, or none if it can"""
     if PROVIDER[target] not in available:
         return f"{PROVIDER[target]} is not available on this machine"
     if config is not None and not config.supports(target):
@@ -219,19 +232,19 @@ def _skip_reason(config: QuantConfig | None, target: Target, available: set[str]
 
 
 def _size(cell: _Cell) -> int:
-    """CPU: the ONNX file. GPU: the compiled TensorRT engine (docs/PROTOCOL.md, Measurements)"""
+    """cpu: the onnx file, gpu: the compiled tensorrt engine (docs/PROTOCOL.md, measurements)"""
     if cell.engine_cache is None:
         return cell.path.stat().st_size
     return sum(engine.stat().st_size for engine in cell.engine_cache.glob("*.engine"))
 
 
 def _first_batch(dataset: Dataset[Sample], size: int) -> npt.NDArray[np.float32]:
-    """The first ``size`` images of ``dataset``, or all of them if it is smaller"""
+    """the first ``size`` images of ``dataset``, or all of them if it is smaller"""
     images, _ = next(iter(DataLoader(dataset, batch_size=size)))
     batch: npt.NDArray[np.float32] = images.numpy()
     return batch
 
 
 def _available_providers() -> set[str]:
-    """Execution providers this ONNX Runtime build includes"""
+    """execution providers this onnx runtime build includes"""
     return set(ort.get_available_providers())
