@@ -216,3 +216,33 @@ That preview puts entropy 1.4 to 2.2 points below min-max on both models, Mac nu
 Tests run entropy on a coarse histogram through `tests/conftest.py`, except the two that check the production setting, which keeps the suite at about 20 s instead of 105 s
 
 Consequences: the entropy results of run 1 are invalid and FR5 is not met by run 1, so the whole matrix is rerun as run 2 in one session (C5), and run 1 stays in `results.db` as evidence of the bug
+
+## 2026-12-02 Environment check script removed
+
+`scripts/check_environment.py` was the week-1 feasibility check for INT8 on candidate machines, its findings are recorded in the GPU spike entries above
+
+Its verdict still recommended the PyTorch quantization path dropped on 2026-10-22 and a CPU plus ARM fallback the plan rejects, and it did not check what the tool needs, TensorRT in ONNX Runtime
+
+The tool checks its environment at run time instead: an unavailable target is skipped with its reason (FR6), validity check 3 records where every node ran, and the Colab notebook's environment cell checks the installed versions and the GPU
+
+Its comment also dated INT8 tensor cores to compute capability 7.0, they arrived with 7.5 (Turing), the minimum NFR5 sets
+
+## 2026-12-02 Dependency audit in CI and a minimum Pillow version
+
+`pip-audit` runs in CI before lint and tests and fails the build on any known vulnerability in an installed package
+
+Its first run found vulnerabilities in Pillow, filelock, pip and setuptools, all fixed by newer versions
+
+Pillow is now a direct dependency with a minimum of 13.0, because the image folder loader opens images a user supplies, which makes the image decoder part of the attack surface like the model parsers in NFR2
+
+The other three are not pinned, a fresh install picks up the fixed versions, and the audit fails the build if one does not
+
+## 2026-12-02 No restriction on where model and dataset paths point
+
+The plan listed rejecting paths outside an expected directory
+
+`qia` runs on the user's own machine with the user's own permissions, and the paths come from the user's own command line, so restricting them would protect nothing the user does not already have access to
+
+What protects the user is checking the content of the files: PyTorch files load with `weights_only=True`, and ONNX files are size-limited, checked and may not reference separate weight files (NFR2)
+
+A restriction would be needed if `qia` ever accepted paths from someone else, for example as a web service

@@ -15,6 +15,7 @@ dependencies = [
     "matplotlib>=3.8",
     "numpy>=2.0",
     "onnx>=1.17",
+    "pillow>=13.0",
     "psutil>=5.9",
     "torch>=2.6",
     "torchvision>=0.21",
@@ -24,12 +25,7 @@ dependencies = [
 # Exactly one of cpu / gpu per machine: both packages install the same `onnxruntime` module.
 cpu = ["onnxruntime>=1.31"]
 gpu = ["onnxruntime-gpu>=1.31", "tensorrt-cu12>=10,<11"]
-dev = [
-    "ruff>=0.16",
-    "mypy>=1.11",
-    "pytest>=8.0",
-    "types-psutil",
-]
+dev = ["ruff>=0.16", "mypy>=1.11", "pytest>=8.0", "types-psutil", "pip-audit>=2.7"]
 
 [project.scripts]
 qia = "qia.cli:main"
@@ -47,7 +43,6 @@ select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 # Operator diagnostic, not package code: lazy imports probe optional deps (PLC0415),
 # and main() is a deliberately linear top-to-bottom checklist (PLR0912, PLR0915).
-"scripts/check_environment.py" = ["PLC0415", "PLR0912", "PLR0915"]
 # Tests compare against literal expected values by design.
 "tests/*" = ["PLR2004"]
 
