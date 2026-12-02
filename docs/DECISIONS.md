@@ -40,7 +40,7 @@ checkpoint (NFR5). Training on Colab would spend compute units without changing 
 gives a similar accuracy, not identical weights. The SHA-256 identifies the exact checkpoint all
 results were produced from
 
-## 2026-10-20 
+## 2026-10-20
 
 ## Harness deferred from PR 5 to PR 10
 
@@ -186,3 +186,33 @@ Four of the five worst MobileNetV2 layers are the depthwise convolution of the f
 Likely explanation, not tested: weight decay on every layer kept channel ranges similar, and activations are quantized per-tensor in both static configurations, so their rounding error may hide the difference in the weights
 
 The per-tensor result therefore holds for these checkpoints and is not evidence that per-tensor is safe for MobileNetV2 trained another way
+
+## 2026-11-16 Entropy calibration produced the same model as min-max
+
+Found while building the McNemar comparison: on 500 test images the entropy and min-max models agreed on every image, and `cmp` showed the two ONNX files were byte for byte identical
+
+Run 1 shows the same pattern, each entropy configuration has exactly the accuracy of its min-max counterpart on both models and both targets
+
+Cause: `quantize_static` builds the entropy histogram with 128 bins and reduces each candidate range to 128 quantized bins, so the search has one candidate, the full range, which is what min-max returns
+
+`quantize_static` does not pass the histogram size on to the calibrator, checked in the source of ONNX Runtime 1.31 and 1.32, so the method name changed and nothing else did
+
+None of the three validity checks could catch it, because each one checks a single configuration and none compares two configurations with each other
+
+The acceptance check for FR5 only asked that both methods run, which they did, it now also requires the two methods to give different models
+
+Fix: `quantize` runs the entropy calibrator itself through `create_calibrator`, saves the ranges with `save_tensors_data` and passes them to `quantize_static` through `calibration_cache_path`, which needs ONNX Runtime 1.31 or newer
+
+The histogram has 4096 bins and each candidate is reduced to 256 levels, the 256 levels of an 8-bit quantizer across ONNX Runtime's two-sided histogram, with 16 histogram bins per level as in TensorRT's entropy calibrator
+
+The setting was chosen for what it models, before its accuracy was known, choosing it by test accuracy would tune the method on the test set
+
+A first attempt with 2048 bins and 128 levels models a 7-bit quantizer, a preview on the Mac with both settings gave entropy accuracies within 0.25 points of each other, so the result does not depend on this choice
+
+That preview puts entropy 1.4 to 2.2 points below min-max on both models, Mac numbers that are not reported, run 2 provides the reported ones
+
+`tests/test_calibration.py` fails on the old code: entropy and min-max must give different models on the cpu and gpu targets
+
+Tests run entropy on a coarse histogram through `tests/conftest.py`, except the two that check the production setting, which keeps the suite at about 20 s instead of 105 s
+
+Consequences: the entropy results of run 1 are invalid and FR5 is not met by run 1, so the whole matrix is rerun as run 2 in one session (C5), and run 1 stays in `results.db` as evidence of the bug

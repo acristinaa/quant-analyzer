@@ -15,7 +15,7 @@ exposé implies
 | FR2 | Accept a dataset as `cifar10` or a labelled image directory (one subfolder per class). | Must | E | `qia run --dataset <dir>` completes on a directory the code has never seen. |
 | FR3 | Split the data into calibration and test sets that are disjoint and seeded. Calibration never uses test data. | Must | D | Unit test asserts the index sets are disjoint and identical across two calls with the same seed. |
 | FR4 | Apply these PTQ configurations against an FP32 baseline: static per-tensor, static per-channel, dynamic. | Must | E | Each configuration produces a quantized model whose outputs have the expected shape. |
-| FR5 | Make the calibration method selectable: min-max and entropy. | Must | E | Both methods run for the static configurations |
+| FR5 | Make the calibration method selectable: min-max and entropy. | Must | E | Both methods run for the static configurations and give different quantized models (`tests/test_calibration.py`) |
 | FR6 | Benchmark on the CPU and the GPU of the machine running the tool. An unavailable target is skipped and the reason recorded, not raised as a crash. | Must | E | A run on a GPU-less machine finishes and stores the skip reason. |
 | FR7 | Measure top-1 accuracy, latency (p50 and p95), throughput (images/s), and model size. | Must | E | All four appear for every stored measurement. |
 | FR8 | Persist every measurement with its full configuration, git commit, library versions, host description, and raw per-iteration timings. | Must | D | Any stored number can be traced to the exact config and commit that produced it. |
