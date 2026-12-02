@@ -1,5 +1,3 @@
-"""ONNX Runtime sessions for each benchmark target, and where their nodes actually run"""
-
 import json
 import tempfile
 from collections import Counter
@@ -18,12 +16,12 @@ PROVIDER: dict[Target, str] = {
     "gpu": "TensorrtExecutionProvider",
 }
 OPT_BATCH = 64
-"""Batch size the TensorRT engine is tuned for: the throughput batch in docs/PROTOCOL.md"""
+"""batch size the TensorRT engine is tuned for: the throughput batch in docs/PROTOCOL.md"""
 MAX_BATCH = 100
-"""Largest batch the TensorRT engine accepts: the accuracy batch in docs/PROTOCOL.md"""
+"""largest batch the TensorRT engine accepts: the accuracy batch in docs/PROTOCOL.md"""
 
 Placement = Counter[tuple[str, str]]
-"""How many nodes ran, per (execution provider, operator type)"""
+"""how many nodes ran, per (execution provider, operator type)"""
 
 
 def create_session(
@@ -34,11 +32,10 @@ def create_session(
     engine_cache: Path | None = None,
     profile_dir: Path | None = None,
 ) -> ort.InferenceSession:
-    """An inference session configured for ``target`` as docs/PROTOCOL.md specifies.
-    CPU sessions keep ONNX Runtime's graph optimizations, which fuse quantize, convolve and
-    dequantize steps into integer kernels. GPU sessions disable them, because TensorRT optimizes
-    the graph itself and ONNX Runtime's rewrites moved nodes out of TensorRT onto the CPU.
-    """
+    """an inference session configured for ``target`` as docs/PROTOCOL.md specifies"""
+    # CPU sessions keep ONNX Runtime's graph optimizations, which fuse quantize, convolve and
+    # dequantize steps into integer kernels, GPU sessions disable them because TensorRT
+    # optimizes the graph itself and ONNX Runtime's rewrites moved nodes onto the CPU
     options = ort.SessionOptions()
     if threads is not None:
         options.intra_op_num_threads = threads
@@ -70,9 +67,9 @@ def node_placement(
     *,
     engine_cache: Path | None = None,
 ) -> Placement:
-    """Run ``batch`` once with the profiler on and count where each node executed."""
-    # Validity check 3 in docs/PROTOCOL.md: ONNX Runtime silently moves nodes a provider rejects
-    # to the CPU, so the requested provider says nothing about where the work happened.
+    """run ``batch`` once with the profiler on and count where each node executed"""
+    # validity check 3 in docs/PROTOCOL.md: ONNX Runtime silently moves nodes a provider rejects
+    # to the CPU, so the requested provider says nothing about where the work happened
     with tempfile.TemporaryDirectory() as tmp:
         session = create_session(
             model_path, target, engine_cache=engine_cache, profile_dir=Path(tmp)
@@ -92,7 +89,7 @@ def runs_entirely_on(placement: Placement, target: Target) -> bool:
 
 
 def input_spec(model_path: Path) -> tuple[str, str]:
-    """The model's input name and per-image shape, e.g. ``("input", "3x32x32")``"""
+    """the model's input name and per-image shape, e.g. ``("input", "3x32x32")``"""
     graph_input = onnx.load(str(model_path), load_external_data=False).graph.input[0]
     dims = graph_input.type.tensor_type.shape.dim[1:]
     return graph_input.name, "x".join(str(d.dim_value) for d in dims)

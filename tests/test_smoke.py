@@ -1,10 +1,3 @@
-"""Trivial smoke test.
-
-Exists so CI has a green check to enforce from day one, before any real code
-lands. Replaced in substance by the unit and integration tests that arrive
-with later feature branches.
-"""
-
 import qia
 
 

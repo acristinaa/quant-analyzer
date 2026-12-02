@@ -1,5 +1,3 @@
-"""Accuracy measurement for PyTorch models and ONNX Runtime sessions"""
-
 from collections.abc import Callable
 
 import onnxruntime as ort
@@ -11,7 +9,7 @@ from qia.data.base import Sample
 from qia.runtime import MAX_BATCH
 
 Predictor = Callable[[torch.Tensor], torch.Tensor]
-"""Maps a batch of images to the predicted class index of each image."""
+"""maps a batch of images to the predicted class index of each image"""
 
 
 def top1_accuracy(
@@ -21,7 +19,7 @@ def top1_accuracy(
     device: torch.device,
     batch_size: int = 256,
 ) -> float:
-    """Top-1 accuracy of a PyTorch model. Puts ``model`` into evaluation mode"""
+    """top-1 accuracy of a PyTorch model. Puts ``model`` into evaluation mode"""
     model.eval()
 
     def predict(images: torch.Tensor) -> torch.Tensor:
@@ -38,9 +36,8 @@ def onnx_top1_accuracy(
     *,
     batch_size: int = MAX_BATCH,
 ) -> float:
-    """Top-1 accuracy of an ONNX Runtime session.
-    The default batch size is the largest the TensorRT engine accepts (docs/PROTOCOL.md)
-    """
+    """top-1 accuracy of an ONNX Runtime session"""
+    # the default batch size is the largest the TensorRT engine accepts (docs/PROTOCOL.md)
     input_name = session.get_inputs()[0].name
 
     def predict(images: torch.Tensor) -> torch.Tensor:
@@ -66,7 +63,7 @@ def onnx_correct(
 
 
 def _accuracy(predict: Predictor, dataset: Dataset[Sample], batch_size: int) -> float:
-    """Fraction of samples whose predicted class is the true label"""
+    """fraction of samples whose predicted class is the true label"""
     correct = 0
     total = 0
     for images, labels in DataLoader(dataset, batch_size=batch_size):

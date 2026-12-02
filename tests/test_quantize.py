@@ -1,5 +1,3 @@
-"""Tests for ONNX export, per-target INT8 formats, and provider placement (FR4, validity checks)."""
-
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +23,7 @@ STATIC_CONFIGS = [c for c in CONFIGS.values() if c.static]
 
 
 def _tiny_net() -> nn.Module:
-    """Convolutions with batch norm, as in ResNet, small enough to quantize in about a second."""
+    """convolutions with batch norm, as in ResNet, small enough to quantize in about a second"""
     return nn.Sequential(
         nn.Conv2d(3, 32, 3, padding=1, bias=False),
         nn.BatchNorm2d(32),
@@ -43,7 +41,7 @@ def _tiny_net() -> nn.Module:
 
 
 class _RandomImages(Dataset[Sample]):
-    """Twenty seeded random images: the calibration set size NFR4 allows in CI."""
+    """twenty seeded random images: the calibration set size NFR4 allows in CI"""
 
     def __init__(self, count: int = 20) -> None:
         generator = torch.Generator().manual_seed(0)
@@ -135,7 +133,7 @@ def test_dynamic_quantization_is_rejected_for_the_gpu(fp32_path: Path, tmp_path:
 def test_static_quantization_works_whatever_the_input_is_called(
     model: nn.Module, tmp_path: Path
 ) -> None:
-    # External ONNX files name their input freely; ours is called "input"
+    # external ONNX files name their input freely; ours is called "input"
     external = tmp_path / "external.onnx"
     torch.onnx.export(
         model,

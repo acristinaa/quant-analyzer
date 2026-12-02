@@ -1,5 +1,3 @@
-"""Where and with what a benchmark run is produced: code version, machine and libraries (FR8)"""
-
 import contextlib
 import json
 import platform
@@ -18,7 +16,7 @@ _DISTRIBUTION = "quant-analyzer"
 
 
 def collect_run_info(seed: int) -> RunInfo:
-    """Describe the code, machine and libraries this process is running with."""
+    """describe the code, machine and libraries this process is running with"""
     return RunInfo(
         git_commit=git_commit(),
         seed=seed,
@@ -45,7 +43,7 @@ def git_commit() -> str:
 
 
 def cpu_model() -> str:
-    """The CPU's marketing name, e.g. "Intel(R) Xeon(R) CPU @ 2.20GHz"."""
+    """the CPU's marketing name, for example "Intel(R) Xeon(R) CPU @ 2.20GHz"""
     cpuinfo = Path("/proc/cpuinfo")
     if cpuinfo.is_file():
         for line in cpuinfo.read_text().splitlines():
@@ -58,7 +56,7 @@ def cpu_model() -> str:
 
 
 def _direct_url() -> dict[str, Any]:
-    """How pip installed this package (PEP 610); for a GitHub install, this includes the commit"""
+    """how pip installed this package (PEP 610); for a GitHub install, this includes the commit"""
     try:
         text = metadata.distribution(_DISTRIBUTION).read_text("direct_url.json")
     except metadata.PackageNotFoundError:
@@ -70,7 +68,7 @@ def _direct_url() -> dict[str, Any]:
 
 
 def _version_of(*distributions: str) -> str | None:
-    """The installed version of the first of ``distributions`` that is installed, if any."""
+    """the installed version of the first of ``distributions`` that is installed, if any"""
     for name in distributions:
         with contextlib.suppress(metadata.PackageNotFoundError):
             return metadata.version(name)

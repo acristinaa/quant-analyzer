@@ -1,5 +1,3 @@
-"""Tests for the dataset loaders and the calibration/test split (FR2, FR3)."""
-
 from pathlib import Path
 
 import pytest

@@ -1,5 +1,3 @@
-"""Tests for accuracy measurement, training, and checkpoints"""
-
 from pathlib import Path
 
 import torch
@@ -38,7 +36,7 @@ def test_top1_accuracy_counts_correct_predictions_across_batches() -> None:
 
 
 def test_training_reduces_loss_on_a_learnable_problem() -> None:
-    # Two linearly separable classes: the label is the sign of the first feature.
+    # two linearly separable classes: the label is the sign of the first feature
     features = torch.randn(64, 4, generator=torch.Generator().manual_seed(0))
     samples = [(x, int(x[0] > 0)) for x in features]
     config = TrainConfig(epochs=5, batch_size=16, num_workers=0)

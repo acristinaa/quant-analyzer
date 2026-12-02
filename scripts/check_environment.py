@@ -1,14 +1,7 @@
-"""
-Quantization Impact Analyzer - Environment Check
-Run this FIRST, on the machine you plan to benchmark on.
-
-Usage:  python check_environment.py
-"""
-
 import platform
 import sys
 
-# NVIDIA compute capability 7.0 (Volta) is the first generation with INT8 tensor cores.
+# NVIDIA compute capability 7.0 (Volta) is the first generation with INT8 tensor cores
 MIN_COMPUTE_CAPABILITY_INT8 = 7
 
 

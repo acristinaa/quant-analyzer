@@ -1,5 +1,3 @@
-"""CIFAR-10 with the three disjoint splits defined in docs/PROTOCOL.md."""
-
 from pathlib import Path
 
 import torch
@@ -23,11 +21,10 @@ _TRAIN_TRANSFORM = v2.Compose(
 
 
 class Cifar10Loader:
-    """CIFAR-10 split into train, calibration, and test sets.
+    """CIFAR-10 split into train, calibration and test sets"""
 
-    Calibration images are a seeded sample of the official train set and are excluded from
-    training. The official test set is used only for evaluation, never for calibration.
-    """
+    # calibration images are a seeded sample of the official train set, excluded from training,
+    # and the official test set is only used for evaluation, never for calibration
 
     def __init__(
         self,
@@ -37,8 +34,8 @@ class Cifar10Loader:
         calibration_size: int = CALIBRATION_SIZE,
         download: bool = True,
     ) -> None:
-        # The train images are loaded twice because the transform belongs to the dataset object:
-        # training needs augmentation, calibration must see the images exactly as at test time.
+        # the train images are loaded twice because the transform belongs to the dataset object:
+        # training needs augmentation, calibration must see the images exactly as at test time
         train_plain = datasets.CIFAR10(
             root, train=True, transform=_EVAL_TRANSFORM, download=download
         )
@@ -58,7 +55,7 @@ class Cifar10Loader:
         return NUM_CLASSES
 
     def train_set(self) -> Dataset[Sample]:
-        """Augmented train images, minus the calibration images. Used only for fine-tuning."""
+        """augmented train images, minus the calibration images. Used only for fine-tuning"""
         return Subset(self._train_augmented, self._train_idx)
 
     def calibration_set(self) -> Dataset[Sample]:

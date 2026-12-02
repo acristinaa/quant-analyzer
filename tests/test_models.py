@@ -1,5 +1,3 @@
-"""Tests for the built-in model registry (NFR3)."""
-
 import pytest
 import torch
 
