@@ -105,3 +105,11 @@ notebooks/         Colab runner
 results/           logs and package versions of the benchmark run
 scripts/           environment check for benchmark machines
 ```
+
+### Demo
+
+`qia demo --model checkpoints/resnet18_seed0.pt` benchmarks FP32 against static per-channel INT8 on the CPU with the first 200 CIFAR-10 test images, one repeat, and writes the three charts and a small results database to `demo/`
+
+It takes about a minute once CIFAR-10 is downloaded
+
+The demo shows the tool working, its numbers vary from run to run and are not results of the study

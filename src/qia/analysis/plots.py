@@ -34,6 +34,7 @@ _CONFIG_LABELS = {
 
 _LATENCY_TICKS = [0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10, 15, 20, 30]
 _SPEEDUP_TICKS = [0.05, 0.1, 0.25, 0.5, 1, 2, 4]
+_MIN_SLOTS = 4  # bars keep a readable width when only a few configurations are shown
 
 _TIMES = "\u00d7"  # the multiplication sign in speedup labels
 
@@ -65,6 +66,7 @@ def _accuracy_vs_latency(summaries: Sequence[Summary]) -> Figure:
     colors = _colors(models)
     figure = _figure(width=7.5, height=3.0 * len(models))
     axes = figure.subplots(len(models), len(targets), squeeze=False)
+    frontier_drawn = False
     for row, model in enumerate(models):
         for col, target in enumerate(targets):
             ax: Axes = axes[row][col]
@@ -74,6 +76,7 @@ def _accuracy_vs_latency(summaries: Sequence[Summary]) -> Figure:
                 ax.set_axis_off()
                 continue
             front = pareto_front(cells)
+            frontier_drawn = frontier_drawn or len(front) > 1
             ax.plot(
                 [s.latency_p50_ms for s in front],
                 [100 * s.accuracy for s in front],
@@ -116,15 +119,36 @@ def _accuracy_vs_latency(summaries: Sequence[Summary]) -> Figure:
                 ax.set_xlabel("latency at batch size 1 (ms, log scale)", **_label())
             if col == 0:
                 ax.set_ylabel("top-1 accuracy (%)", **_label())
-    handles = [
-        _legend_marker("fp32", "FP32"),
-        _legend_marker("static_per_channel", "static, min-max"),
-        _legend_marker("static_per_channel_entropy", "static, entropy"),
-        _legend_marker("dynamic", "dynamic"),
-        Line2D([], [], color=_TEXT_SECONDARY, linewidth=1, linestyle="--", label="Pareto frontier"),
-    ]
-    _legend(figure, handles)
+    _legend(figure, _legend_handles({s.config for s in summaries}, frontier=frontier_drawn))
     return figure
+
+
+def _legend_handles(configs: set[str], *, frontier: bool) -> list[Line2D | Patch]:
+    """legend entries for the marker kinds and the frontier, only those the chart shows"""
+    kinds = {_kind(config) for config in configs}
+    entries = [
+        ("fp32", "fp32", "FP32"),
+        ("static", "static_per_channel", "static, min-max"),
+        ("entropy", "static_per_channel_entropy", "static, entropy"),
+        ("dynamic", "dynamic", "dynamic"),
+    ]
+    handles: list[Line2D | Patch] = [
+        _legend_marker(config, label) for kind, config, label in entries if kind in kinds
+    ]
+    if frontier:
+        handles.append(
+            Line2D(
+                [], [], color=_TEXT_SECONDARY, linewidth=1, linestyle="--", label="Pareto frontier"
+            )
+        )
+    return handles
+
+
+def _kind(config: str) -> str:
+    """which marker a configuration is drawn with, as in _marker"""
+    if config in ("fp32", "dynamic"):
+        return config
+    return "entropy" if config.endswith("_entropy") else "static"
 
 
 def _label_points(ax: Axes, cells: Sequence[Summary], front: Sequence[Summary]) -> None:
@@ -165,6 +189,7 @@ def _speedup(summaries: Sequence[Summary]) -> Figure:
     figure = _figure(width=7.5, height=6.0)
     axes = figure.subplots(len(metrics), len(targets), squeeze=False)
     width = 0.8 / len(models)
+    lowest = 1.0
     for row, (metric, speedup) in enumerate(metrics):
         for col, target in enumerate(targets):
             ax: Axes = axes[row][col]
@@ -179,6 +204,7 @@ def _speedup(summaries: Sequence[Summary]) -> Figure:
                     if int8 is None:
                         continue
                     value = speedup(int8, fp32)
+                    lowest = min(lowest, value)
                     x = position - 0.4 + width * (index + 0.5)
                     ax.bar(
                         x,
@@ -191,16 +217,19 @@ def _speedup(summaries: Sequence[Summary]) -> Figure:
                     _label_bar(ax, x, value, width, left_of_pair=index < len(models) / 2)
             ax.axhline(1, color=_TEXT_SECONDARY, linewidth=1, zorder=3)
             ax.set_yscale("log")
-            ax.set_ylim(0.025, 8)
             ax.yaxis.set_major_locator(FixedLocator(_SPEEDUP_TICKS))
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}{_TIMES}"))
             ax.yaxis.set_minor_locator(NullLocator())
             ax.set_xticks(range(len(configs)))
             ax.set_xticklabels([_short(c) for c in configs], fontsize=7.5)
+            ax.set_xlim(*_centred(len(configs)))
             ax.grid(axis="x", visible=False)
             ax.set_title(f"{metric} · {_TARGET_NAMES[target]}", **_title())
             if col == 0:
                 ax.set_ylabel("speedup over FP32 (log scale)", **_label())
+    # the slowdown range is shown only when some configuration is slower than fp32
+    for ax in axes.flat:
+        ax.set_ylim(0.025 if lowest < 1 else 0.8, 8)
     _legend(figure, [Patch(color=colors[m], label=_name(m)) for m in models])
     return figure
 
@@ -234,6 +263,7 @@ def _size(summaries: Sequence[Summary]) -> Figure:
                 )
         ax.set_yticks(range(len(configs)))
         ax.set_yticklabels([_short(c) for c in configs], fontsize=7.5)
+        ax.set_ylim(*_centred(len(configs)))
         ax.invert_yaxis()
         ax.grid(axis="y", visible=False)
         ax.set_xlim(0, 1.15 * max(s.size_mb for s in summaries))
@@ -262,6 +292,12 @@ def _label_bar(ax: Axes, x: float, value: float, width: float, *, left_of_pair: 
         fontsize=7,
         color=_TEXT_SECONDARY,
     )
+
+
+def _centred(count: int) -> tuple[float, float]:
+    """axis limits that centre count slots in the space of at least _MIN_SLOTS"""
+    pad = max(_MIN_SLOTS - count, 0) / 2
+    return -0.5 - pad, count - 0.5 + pad
 
 
 def _figure(width: float, height: float) -> Figure:

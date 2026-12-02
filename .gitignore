@@ -8,16 +8,15 @@ __pycache__/
 venv/
 fresh312/
 
-# Datasets — regenerate by re-downloading, never commit
 /data/
 *.tar.gz
 
-# Model artefacts — too large for git
 /checkpoints/
 *.pth
 *.pt
 *.onnx
 /work/
+/demo/
 
 
 results/raw_logs/

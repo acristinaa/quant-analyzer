@@ -98,3 +98,25 @@ def test_qia_compare_tests_the_configurations_of_a_stored_run_against_each_other
     # five configurations against fp32, plus four pairs of static ones one setting apart
     assert len(rows) == 9
     assert all(row["model"] == "their_model" and row["target"] == "cpu" for row in rows)
+
+
+def test_fr10_qia_demo_compares_fp32_and_int8_and_draws_the_charts(tmp_path: Path) -> None:
+    out = tmp_path / "demo"
+
+    main(
+        [
+            "demo",
+            "--model",
+            str(_external_onnx(tmp_path / "their_model.onnx")),
+            "--dataset",
+            str(_image_folder(tmp_path / "images")),
+            "--out",
+            str(out),
+        ]
+    )
+
+    charts = {path.name for path in out.glob("*.png")}
+    assert charts == {"accuracy_vs_latency.png", "speedup.png", "size.png"}
+    with closing(sqlite3.connect(out / "demo.db")) as db:
+        rows = db.execute("SELECT config, status FROM measurements").fetchall()
+    assert sorted(rows) == [("fp32", "ok"), ("static_per_channel", "ok")]
