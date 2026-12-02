@@ -23,6 +23,9 @@ from qia.storage.store import ResultStore
 logger = logging.getLogger("qia")
 
 
+DEMO_CONFIG = "static_per_channel"
+
+
 def _train_command(args: argparse.Namespace) -> None:
     data = Cifar10Loader(args.data_dir, seed=args.seed)
     config = TrainConfig(epochs=args.epochs, seed=args.seed)
@@ -153,6 +156,49 @@ def _compare_command(args: argparse.Namespace) -> None:
     logger.info("%d comparisons of run %d written to %s", len(comparisons), run_id, path)
 
 
+def _demo_command(args: argparse.Namespace) -> None:
+    data = FirstImages(_dataset(args.dataset, args.data_dir, 0), args.images)
+    channels, height, width = data.test_set()[0][0].shape
+    info = collect_run_info(0)
+    workdir = args.out / "work"
+    model = resolve_model(
+        args.model,
+        workdir,
+        image_shape=(channels, height, width),
+        num_classes=data.num_classes,
+        architecture=args.architecture,
+    )
+    spec = BenchmarkSpec(
+        # the checkpoint's reference accuracy covers the full test set, not the demo's images
+        models=[replace(model, reference_accuracy=None)],
+        configs=[CONFIGS[DEMO_CONFIG]],
+        targets=["cpu"],
+        repeats=1,
+        threads=info.physical_cores,
+    )
+    with ResultStore(args.out / "demo.db") as store:
+        run_id = store.start_run(info)
+        run_benchmark(spec, data, workdir, store, run_id)
+        summaries = summarize(store.measurements(run_id))
+    if {s.config for s in summaries} != {FP32, DEMO_CONFIG}:
+        msg = "the demo produced no valid result for every configuration, the log above says why"
+        raise RuntimeError(msg)
+
+    paths = write_figures(summaries, args.out)
+    fp32 = next(s for s in summaries if s.config == FP32)
+    for s in summaries:
+        logger.info(
+            "%s %s: accuracy %.1f%%, latency %.2f ms, %.1f times as fast as fp32, %.1f MB",
+            s.model,
+            s.config,
+            100 * s.accuracy,
+            s.latency_p50_ms,
+            fp32.latency_p50_ms / s.latency_p50_ms,
+            s.size_mb,
+        )
+    logger.info("charts written to %s", ", ".join(str(path) for path in paths))
+
+
 def _existing_results(db: Path) -> ResultStore:
     if not db.is_file():
         msg = f"Results database not found: {db}"
@@ -230,6 +276,21 @@ def main(argv: list[str] | None = None) -> None:
     compare_parser.add_argument("--run", type=int, help="run id, the latest run by default")
     compare_parser.add_argument("--out", type=Path, default=Path("results"))
     compare_parser.set_defaults(handler=_compare_command)
+
+    demo_parser = commands.add_parser(
+        "demo", help="fp32 against int8 on the cpu with a few images, in under two minutes"
+    )
+    demo_parser.add_argument("--model", type=Path, required=True)
+    demo_parser.add_argument(
+        "--architecture", choices=available(), help="built-in architecture of a bare weights file"
+    )
+    demo_parser.add_argument(
+        "--dataset", default="cifar10", help="cifar10, or a directory with one subfolder per class"
+    )
+    demo_parser.add_argument("--images", type=int, default=200)
+    demo_parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    demo_parser.add_argument("--out", type=Path, default=Path("demo"))
+    demo_parser.set_defaults(handler=_demo_command)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s")
