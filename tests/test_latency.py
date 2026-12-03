@@ -1,5 +1,3 @@
-"""Tests for the timing procedure and its statistics"""
-
 from collections.abc import Iterable
 
 import pytest
@@ -8,7 +6,7 @@ from qia.evaluation.latency import Timings, time_calls
 
 
 class _FakeTimer:
-    """A clock that only advances when the timed call runs, by a scripted duration"""
+    """a clock that only advances when the timed call runs, by a scripted duration"""
 
     def __init__(self, durations_ms: Iterable[float]) -> None:
         self._durations = iter(durations_ms)
@@ -40,7 +38,7 @@ def test_percentiles_are_exact_on_a_known_array() -> None:
 
 
 def test_throughput_counts_every_image_in_every_timed_call() -> None:
-    # Four calls of 10 ms, 64 images each: 256 images in 0.04 s.
+    # four calls of 10 ms, 64 images each: 256 images in 0.04 s
     timings = Timings((10.0, 10.0, 10.0, 10.0))
 
     assert timings.throughput(batch_size=64) == pytest.approx(6_400)

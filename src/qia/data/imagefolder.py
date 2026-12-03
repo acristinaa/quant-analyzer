@@ -1,5 +1,3 @@
-"""A user-supplied labelled image directory: one subfolder per class."""
-
 from pathlib import Path
 
 import torch
@@ -15,12 +13,10 @@ _RESIZE_RATIO = 256 / 224  # ImageNet convention: resize the short side, then ce
 
 
 class ImageFolderLoader:
-    """Loads ``root/<class_name>/<image>`` and splits it into calibration and test sets.
+    """``root/<class_name>/<image>`` with a seeded fraction held out for calibration"""
 
-    Images are resized and centre-cropped to ``image_size`` and normalised with ImageNet
-    statistics, the preprocessing most pretrained image models expect. A seeded fraction of the
-    images is held out for calibration; the rest form the test set.
-    """
+    # images are resized and centre-cropped to image_size and normalised with ImageNet
+    # statistics, the preprocessing most pretrained image models expect
 
     def __init__(
         self,

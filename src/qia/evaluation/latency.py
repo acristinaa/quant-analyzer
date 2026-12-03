@@ -1,5 +1,3 @@
-"""Latency and throughput measurement"""
-
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,12 +9,12 @@ LATENCY_ITERATIONS = 300
 THROUGHPUT_ITERATIONS = 50
 
 Clock = Callable[[], int]
-"""Returns the current time in nanoseconds"""
+"""returns the current time in nanoseconds"""
 
 
 @dataclass(frozen=True)
 class Timings:
-    """Wall-clock durations of the timed calls of one measurement, in milliseconds"""
+    """wall-clock durations of the timed calls of one measurement, in milliseconds"""
 
     raw_ms: tuple[float, ...]
 
@@ -29,7 +27,7 @@ class Timings:
         return float(np.percentile(self.raw_ms, 95))
 
     def throughput(self, batch_size: int) -> float:
-        """Images per second over all timed calls, each of which processed ``batch_size`` images"""
+        """images per second over all timed calls, each of which processed ``batch_size`` images"""
         return batch_size * len(self.raw_ms) / (sum(self.raw_ms) / 1_000)
 
 
@@ -40,11 +38,10 @@ def time_calls(
     iterations: int,
     clock: Clock = time.perf_counter_ns,
 ) -> Timings:
-    """Call ``call`` ``warmup`` times untimed, then ``iterations`` times timed
-    ``call`` must return only once its result is available on the host: the protocol measures
-    what a caller actually waits for, so a call that merely queues GPU work would under-report.
-    Percentiles are exact, computed from every timed call rather than estimated
-    """
+    """call ``call`` ``warmup`` times untimed, then ``iterations`` times timed"""
+    # call must return only once its result is on the host: the protocol measures what a caller
+    # waits for, so a call that only queues GPU work would under-report
+    # percentiles are exact, computed from every timed call rather than estimated
     if iterations < 1:
         msg = f"iterations must be at least 1, got {iterations}"
         raise ValueError(msg)

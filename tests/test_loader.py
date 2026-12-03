@@ -1,5 +1,3 @@
-"""Tests for resolving user-supplied models (FR1) and rejecting unsafe ones (NFR2)"""
-
 from pathlib import Path
 
 import numpy as np
@@ -35,7 +33,7 @@ def _logits_shape(path: Path) -> tuple[int, ...]:
 
 
 def _export_external(path: Path, *, variable_batch: bool = True) -> Path:
-    """An ONNX file as someone else might produce it: a different input name, its own design"""
+    """an ONNX file as someone else might produce it: a different input name, its own design"""
     model = nn.Sequential(
         nn.Conv2d(3, 8, 3), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(8, NUM_CLASSES)
     ).eval()
@@ -118,7 +116,7 @@ def test_weights_for_a_different_class_count_are_rejected(tmp_path: Path) -> Non
 
 
 class _CreatesFileWhenUnpickled:
-    """Stands in for a malicious model file: unpickling it calls open(), which creates a file"""
+    """stands in for a malicious model file: unpickling it calls open(), which creates a file"""
 
     def __init__(self, marker: Path) -> None:
         self.marker = marker
@@ -138,7 +136,7 @@ def test_nfr2_a_file_that_runs_code_when_loaded_is_rejected_without_running(
         _resolve(malicious, tmp_path)
     assert not marker.exists()
 
-    # Control: loading the same file unsafely does run its code, so the test file is genuine
+    # control: loading the same file unsafely does run its code, so the test file is genuine
     torch.load(malicious, weights_only=False)
     assert marker.exists()
 

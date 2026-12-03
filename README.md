@@ -4,8 +4,10 @@ Quantization Impact Analyzer — measures how INT8 post-training quantization ch
 
 ## Setup
 
+Requires Python 3.12, the version CI tests with
+
 ```bash
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev,cpu]"
 ```
@@ -47,6 +49,40 @@ PyTorch files are only accepted as weights for a built-in architecture, because 
 
 Run `qia run --help` for every option
 
+### Demo
+
+```bash
+qia demo --model checkpoints/resnet18_seed0.pt
+```
+
+Benchmarks FP32 against static per-channel INT8 on the CPU with the first 200 CIFAR-10 test images, one repeat, and writes the three charts and a small results database to `demo/`
+
+It takes about a minute once CIFAR-10 is downloaded
+
+The demo shows the tool working, its numbers vary from run to run and are not results of the study
+
+## Analysis
+
+Summarize a run into `results/summary.csv` and the charts in `figures/`
+
+```bash
+qia report
+```
+
+Test whether the accuracy differences between configurations are real, with McNemar's test on per-image results and a Holm correction, written to `results/significance.csv`
+
+```bash
+qia compare
+```
+
+Compare per-tensor and per-channel weight quantization layer by layer for a built-in model, written to `results/weights_<model>.csv`
+
+```bash
+qia weights --model checkpoints/mobilenet_v2_seed0.pt
+```
+
+`qia report` and `qia compare` use the latest run in `results/results.db` unless `--run` names another
+
 ## Running on Colab
 
 The benchmark results come from Google Colab with an NVIDIA L4, which gives an x86 CPU and an INT8-capable GPU on the same machine
@@ -62,13 +98,13 @@ A full run of both models takes about 45 minutes and must stay in one session, s
 
 ## Results
 
-Results are stored in a SQLite database, `results/results.db` by default, together with every raw timing and the git commit, machine and library versions of each run
+Results are stored in a SQLite database, `results/results.db` by default, together with every raw timing, whether each test image was classified correctly, and the git commit, machine and library versions of each run
 
 ```bash
 sqlite3 results/results.db "SELECT model, config, target, accuracy, latency_p50_ms FROM measurements WHERE status = 'ok'"
 ```
 
-The database stays outside git; the run's log and exact package versions are in `results/`
+The database stays outside git; the summary and analysis tables, the run's log and its exact package versions are in `results/`
 
 ## Documentation
 
@@ -78,7 +114,7 @@ The database stays outside git; the run's log and exact package versions are in 
 
 ## Checks
 
-The same checks run in CI on every pull request
+The same checks run in CI on every pull request, together with `pip-audit`, which fails the build on any installed package with a known vulnerability
 
 ```bash
 ruff check .
@@ -91,25 +127,18 @@ pytest -q
 
 ```
 src/qia/
-  cli.py           command line: qia train and qia run
+  cli.py           command line: train, run, report, compare, weights and demo
   environment.py   commit, machine and library versions of a run
   runtime.py       ONNX Runtime sessions per target, placement check
   data/            CIFAR-10 and image-folder loaders, calibration and test splits
   models/          built-in architectures, training, safe model loading
-  quantize/        ONNX export and INT8 quantization configurations
+  quantize/        ONNX export, INT8 quantization and calibration
   evaluation/      accuracy, timing and the benchmark harness
   storage/         SQLite results store
-tests/             unit tests and an end-to-end test of qia run
+  analysis/        summaries, charts, significance tests and weight spread
+tests/             unit tests and end-to-end tests of qia run, compare and demo
 docs/              requirements, benchmarking protocol, decision log
 notebooks/         Colab runner
-results/           logs and package versions of the benchmark run
-scripts/           environment check for benchmark machines
+results/           summary and analysis tables, logs and package versions of the benchmark run
+figures/           charts of the benchmark run
 ```
-
-### Demo
-
-`qia demo --model checkpoints/resnet18_seed0.pt` benchmarks FP32 against static per-channel INT8 on the CPU with the first 200 CIFAR-10 test images, one repeat, and writes the three charts and a small results database to `demo/`
-
-It takes about a minute once CIFAR-10 is downloaded
-
-The demo shows the tool working, its numbers vary from run to run and are not results of the study

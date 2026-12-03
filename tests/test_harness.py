@@ -1,5 +1,3 @@
-"""Tests for the benchmark harness on the CPU, with the GPU unavailable (FR6, validity checks)"""
-
 from dataclasses import replace
 from pathlib import Path
 
@@ -30,7 +28,7 @@ RUN = RunInfo(
 
 
 class _RandomImages(Dataset[Sample]):
-    """Twenty seeded random images: the dataset size NFR4 allows in CI"""
+    """twenty seeded random images: the dataset size NFR4 allows in CI"""
 
     def __init__(self, count: int = 20) -> None:
         generator = torch.Generator().manual_seed(0)
@@ -73,7 +71,7 @@ def tiny_model(tmp_path_factory: pytest.TempPathFactory) -> ResolvedModel:
 
 @pytest.fixture(autouse=True)
 def gpu_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Fixed explicitly, so these tests mean the same on a machine that does have TensorRT.
+    # fixed explicitly, so these tests mean the same on a machine that does have TensorRT
     monkeypatch.setattr(harness, "_available_providers", lambda: {"CPUExecutionProvider"})
 
 

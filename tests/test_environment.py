@@ -1,5 +1,3 @@
-"""Tests for recording the code version, machine and libraries of a run (FR8)"""
-
 import os
 import re
 

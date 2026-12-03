@@ -1,5 +1,3 @@
-"""FP32 training for the built-in models, and checkpoint saving"""
-
 import hashlib
 import logging
 from dataclasses import dataclass
@@ -16,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class TrainConfig:
-    """Hyperparameters for one training run."""
+    """hyperparameters for one training run"""
 
     epochs: int = 30
     batch_size: int = 128
@@ -28,7 +26,7 @@ class TrainConfig:
 
 
 def select_device() -> torch.device:
-    """The fastest available device: an NVIDIA GPU, then an Apple GPU, then the CPU"""
+    """the fastest available device: an NVIDIA GPU, then an Apple GPU, then the CPU"""
     if torch.cuda.is_available():
         return torch.device("cuda")
     if torch.backends.mps.is_available():
@@ -42,11 +40,9 @@ def train(
     config: TrainConfig,
     device: torch.device,
 ) -> list[float]:
-    """Train ``model`` in place and return the mean training loss of each epoch
-
-    SGD with Nesterov momentum and a one-cycle learning-rate schedule: the rate warms up to
-    ``max_lr`` and then anneals towards zero, which reaches high accuracy in few epochs
-    """
+    """train ``model`` in place and return the mean training loss of each epoch"""
+    # SGD with Nesterov momentum and a one-cycle schedule: the learning rate warms up to
+    # max_lr and then anneals towards zero, which reaches high accuracy in few epochs
     torch.manual_seed(config.seed)
     loader = DataLoader(
         train_set,
@@ -92,11 +88,9 @@ def save_checkpoint(
     model_name: str,
     metadata: dict[str, float | int | str],
 ) -> str:
-    """Save the weights and run metadata, and return the file's SHA-256 digest.
-
-    Weights are moved to the CPU first, so the file loads on a machine without the training
-    device. Only tensors and plain values are stored, so it loads with ``weights_only=True``.
-    """
+    """save the weights and run metadata, and return the file's SHA-256 digest"""
+    # weights are moved to the CPU first so the file loads without the training device, and
+    # only tensors and plain values are stored so it loads with weights_only=True
     state_dict = {key: value.cpu() for key, value in model.state_dict().items()}
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"model": model_name, "state_dict": state_dict, "metadata": metadata}, path)
