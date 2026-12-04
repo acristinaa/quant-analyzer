@@ -246,3 +246,47 @@ The plan listed rejecting paths outside an expected directory
 What protects the user is checking the content of the files: PyTorch files load with `weights_only=True`, and ONNX files are size-limited, checked and may not reference separate weight files (NFR2)
 
 A restriction would be needed if `qia` ever accepted paths from someone else, for example as a web service
+
+## 2026-12-03 Benchmark run 2 on Colab
+
+Run 2 repeats the full matrix with the entropy calibration fix and per-image results, at commit 25ac15a on an NVIDIA L4 with an Intel Xeon at 2.20 GHz and 6 physical cores, ONNX Runtime 1.32.0 and TensorRT 10.16.1.11, PyTorch 2.14.1 and Python 3.13
+
+All 66 measurements passed the three validity checks, and the 2 skips are dynamic quantization on the GPU, which has no TensorRT format
+
+It took 74 minutes, against 44 for run 1, because entropy calibration now searches a 4096-bin histogram
+
+A first attempt was lost when Colab shut the runtime down as idle: `qia run` ran in the background, which survives a lost browser connection but does not count as activity, so the notebook now keeps a cell running until the run ends and then saves the results to Drive by itself
+
+Several benchmark processes were started by mistake in the next attempt, all were stopped and the database restored from Drive before the run that is reported started
+
+Run 1's log and package list are now `results/run-1.log` and `results/pip-freeze-colab-run-1.txt`, run 2's are `results/run-2.log` and `results/pip-freeze-colab-run-2.txt`
+
+Every reported number comes from run 2, run 1 stays in `results.db` as the evidence for the entropy calibration bug
+
+## 2026-12-04 Findings of run 2
+
+Static min-max quantization keeps accuracy: no static min-max configuration differs significantly from FP32 on either model or target after Holm correction over 34 comparisons (`results/significance.csv`)
+
+The largest drop is MobileNetV2 per-tensor at 0.22 points, p 0.026 on the CPU and 0.035 on the GPU before correction and 0.45 and 0.56 after, so it is not reported as a difference
+
+Dynamic quantization's 0.07-point gain on ResNet-18 is chance, 14 against 7 images, p 0.19, although it puts dynamic on the Pareto frontier of the accuracy chart
+
+Entropy calibration costs 1.4 to 1.5 points on ResNet-18 and 2.1 to 2.3 points on MobileNetV2, on both targets, every comparison with its min-max counterpart and with FP32 at p below 0.0001 after correction, and the Mac preview with a 2048-bin histogram gave the same accuracies within 0.25 points
+
+Likely explanation, not tested: entropy calibration clips the largest activations, which pays off when they are rare outliers, but in these models they seem to carry information the classifier needs
+
+Entropy changes the ranges but not the format, so its speed and size match min-max
+
+INT8 makes every model about 4 times smaller: ResNet-18 from 44.7 to 11.2 MB as an ONNX file and from 44.9 to 11.7 MB as a TensorRT engine, MobileNetV2 from 8.9 to 2.4 to 2.6 MB and from 9.4 to 3.2 MB
+
+Speed gains depend on the model more than on the target: static INT8 makes ResNet-18 2.7 to 2.8 times faster at batch size 1 on the CPU and 3.1 to 3.2 times on the GPU, MobileNetV2 only 1.2 to 1.3 times on both
+
+At batch size 64 ResNet-18 gains 3.5 to 3.6 times on the CPU and 3.9 to 4 times on the GPU, MobileNetV2 1.9 to 2.1 times and 3 times
+
+Likely explanation, not tested: MobileNetV2 does little arithmetic per image, so at batch size 1 more of its time goes to work INT8 does not speed up, such as moving data and launching kernels, and a larger batch spreads that cost over more images
+
+Dynamic quantization is the only configuration slower than FP32, 2.3 times on ResNet-18 and 13 times on MobileNetV2 at batch size 1 on the CPU, because it measures activation ranges and quantizes them again on every call
+
+Static per-channel min-max is the configuration to recommend for both models and targets: as accurate as FP32 within chance and as fast as any static configuration
+
+The plan expected per-tensor quantization to hurt MobileNetV2 badly, it did not, see the entry of 2026-11-16 on weight spread

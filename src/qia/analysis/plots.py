@@ -35,6 +35,7 @@ _CONFIG_LABELS = {
 _LATENCY_TICKS = [0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10, 15, 20, 30]
 _SPEEDUP_TICKS = [0.05, 0.1, 0.25, 0.5, 1, 2, 4]
 _MIN_SLOTS = 4  # bars keep a readable width when only a few configurations are shown
+_LABEL_CROWDING = 0.005  # frontier points closer in accuracy than this get labels on both sides
 
 _TIMES = "\u00d7"  # the multiplication sign in speedup labels
 
@@ -101,8 +102,10 @@ def _accuracy_vs_latency(summaries: Sequence[Summary]) -> Figure:
                 )
             _label_points(ax, cells, front)
             fp32 = next((s for s in cells if s.config == "fp32"), cells[0])
-            # a fixed window around fp32 keeps sub-point differences from looking large
-            ax.set_ylim(100 * fp32.accuracy - 1.5, 100 * fp32.accuracy + 0.6)
+            lowest = min(100 * s.accuracy for s in cells)
+            # at least 1.5 points below fp32 so sub-point differences do not look large, and
+            # lower when needed so no point is cut off
+            ax.set_ylim(min(100 * fp32.accuracy - 1.5, lowest - 0.4), 100 * fp32.accuracy + 0.6)
             ax.yaxis.set_major_locator(MultipleLocator(0.5))
             ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.1f}"))
             ax.set_xscale("log")
@@ -152,13 +155,15 @@ def _kind(config: str) -> str:
 
 
 def _label_points(ax: Axes, cells: Sequence[Summary], front: Sequence[Summary]) -> None:
-    """name fp32 below right, the fastest frontier point below left and the others above left"""
+    """name fp32 below right and frontier points to their left, above a close lower one"""
     labelled = [s for s in front if s.config != "fp32"]
-    for index, cell in enumerate(labelled):
+    for cell in labelled:
+        # a point just below would sit where the label goes, so this label moves above it
+        crowded = any(0 < cell.accuracy - other.accuracy <= _LABEL_CROWDING for other in cells)
         ax.annotate(
             _CONFIG_LABELS.get(cell.config, cell.config),
             (cell.latency_p50_ms, 100 * cell.accuracy),
-            xytext=(-7, -12 if index == 0 else 7),
+            xytext=(-7, 7 if crowded else -12),
             textcoords="offset points",
             ha="right",
             fontsize=7.5,
