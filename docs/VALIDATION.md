@@ -22,18 +22,18 @@ The tests run on the CPU with tiny models and 20 images, the GPU is fixed as una
 
 | Requirement | What proves it |
 |---|---|
-| FR1 model as a checkpoint, bare weights or ONNX | `tests/test_loader.py`: each form resolves to a runnable ONNX model |
-| FR2 a user's own image folder | `test_nfr4_qia_run_benchmarks_an_external_model_on_a_user_dataset_end_to_end` in `tests/test_cli.py` |
-| FR3 disjoint, seeded calibration and test sets | `tests/test_data.py` |
+| FR1 model as a checkpoint, bare weights or ONNX | `test_fr1_checkpoint_from_qia_train_resolves_to_a_runnable_onnx`, `test_fr1_bare_weights_resolve_when_the_architecture_is_named` and `test_fr1_onnx_from_any_source_is_used_as_is` in `tests/test_loader.py` |
+| FR2 a user's own image folder | `test_fr2_imagefolder_loads_a_directory_it_has_never_seen` in `tests/test_data.py` |
+| FR3 disjoint, seeded calibration and test sets | `test_fr3_split_is_disjoint_and_covers_every_index` and `test_fr3_split_is_identical_for_the_same_seed` in `tests/test_data.py` |
 | FR4 every quantization configuration | `test_fr4_every_cpu_configuration_produces_a_runnable_model` in `tests/test_quantize.py` |
 | FR5 entropy and min-max calibration | `test_fr5_entropy_calibration_gives_a_different_model_than_min_max` in `tests/test_calibration.py`, on both targets |
-| FR6 a missing target is skipped with its reason | `tests/test_harness.py` |
-| FR8 every number traceable to its run | `tests/test_store.py` and `tests/test_environment.py` |
+| FR6 a missing target is skipped with its reason | `test_fr6_skipped_targets_are_recorded_with_their_reason` in `tests/test_store.py` and `test_every_cpu_cell_is_measured_each_repeat_and_the_missing_gpu_is_skipped` in `tests/test_harness.py` |
+| FR8 every number traceable to its run | `test_fr8_measurements_round_trip_with_raw_timings_after_reopening` and `test_fr8_each_number_is_traceable_to_its_commit_with_plain_sql` in `tests/test_store.py` |
 | FR9 charts from stored results alone | `test_fr9_all_three_charts_are_built_from_summaries_alone` in `tests/test_plots.py` |
 | FR10 the demo | `test_fr10_qia_demo_compares_fp32_and_int8_and_draws_the_charts` in `tests/test_cli.py` |
-| NFR2 untrusted model files | `tests/test_loader.py`: a pickle that runs code is rejected, and so are oversized ONNX files and ONNX files with separate weight files |
-| NFR3 a model is one registry entry | `tests/test_models.py` and `tests/test_weights.py`, both built-in models through the same registry |
-| NFR4 the pipeline end to end in CI | `tests/test_cli.py`: `qia run`, `qia compare` and `qia demo` from the command line |
+| NFR2 untrusted model files | `test_nfr2_a_file_that_runs_code_when_loaded_is_rejected_without_running`, `test_oversized_onnx_is_rejected_before_parsing` and `test_onnx_referencing_separate_weight_files_is_rejected` in `tests/test_loader.py` |
+| NFR3 a model is one registry entry | `test_every_registered_model_maps_a_cifar_batch_to_class_scores` in `tests/test_models.py` |
+| NFR4 the pipeline end to end in CI | `test_nfr4_qia_run_benchmarks_an_external_model_on_a_user_dataset_end_to_end` in `tests/test_cli.py`, with `qia compare` and `qia demo` tested the same way |
 
 Statistics are checked against values worked out by hand: timing percentiles in `tests/test_latency.py` with a scripted clock, and McNemar's test and the Holm correction in `tests/test_significance.py`
 
