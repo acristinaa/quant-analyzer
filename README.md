@@ -49,7 +49,10 @@ PyTorch files are only accepted as weights for a built-in architecture, because 
 
 Run `qia run --help` for every option
 
+
 ### Demo
+
+The trained checkpoints are attached to the [v1.0 release](https://github.com/acristinaa/quant-analyzer/releases/tag/v1.0): put them in `checkpoints/` and compare `shasum -a 256 checkpoints/*.pt` with the hashes in `docs/DECISIONS.md`
 
 ```bash
 qia demo --model checkpoints/resnet18_seed0.pt
@@ -110,6 +113,8 @@ The database stays outside git; the summary and analysis tables, the run's log a
 
 - `docs/REQUIREMENTS.md`: requirements, constraints and where each came from
 - `docs/PROTOCOL.md`: how every reported number is measured, including the validity checks
+- `docs/ARCHITECTURE.md`: how the modules fit together and why they are built that way
+- `docs/VALIDATION.md`: how to check the tool, which test proves each requirement, and what validation found
 - `docs/DECISIONS.md`: dated record of decisions and findings
 
 ## Checks
