@@ -93,9 +93,8 @@ The benchmark results come from Google Colab with an NVIDIA L4, which gives an x
 The notebook `notebooks/colab_runner.ipynb` contains no project code: it installs this package with its `gpu` option, runs `qia run` in the background and copies the results to Google Drive
 
 1. Put `cifar-10-python.tar.gz` and the checkpoints in a Google Drive folder named `quant-analyzer`
-2. While the repository is private, create a read-only GitHub token for it and store it as the Colab secret `GITHUB_TOKEN`, with notebook access switched on
-3. Open the notebook in Colab, choose an L4 GPU runtime and run the cells in order
-4. Copy `results.db` from Drive into `results/` before analysing, and the run's `run.log` and `pip-freeze-colab.txt` as `results/run-N.log` and `results/pip-freeze-colab-run-N.txt`, where N is the run id
+2. Open the notebook in Colab, choose an L4 GPU runtime and run the cells in order; it installs the package from the `v1.0` tag, the version that produced the results in `results/`
+3. Copy `results.db` from Drive into `results/` before analysing, and the run's `run.log` and `pip-freeze-colab.txt` as `results/run-N.log` and `results/pip-freeze-colab-run-N.txt`, where N is the run id
 
 A full run of both models takes about 75 minutes and must stay in one session, so every number comes from the same machine
 
